@@ -1,0 +1,23 @@
+{
+  "name": "pulseai-hub",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"@pulseai/*\" dev",
+    "dev:api": "pnpm --filter @pulseai/api dev",
+    "dev:worker": "pnpm --filter @pulseai/worker dev",
+    "dev:web": "pnpm --filter @pulseai/web dev",
+    "build": "pnpm --filter @pulseai/shared build && pnpm --filter @pulseai/api build && pnpm --filter @pulseai/worker build && pnpm --filter @pulseai/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "poll:once": "pnpm --filter @pulseai/worker poll:once",
+    "seed:demo": "pnpm --filter @pulseai/worker seed:demo",
+    "digest:daily": "pnpm --filter @pulseai/worker digest:daily",
+    "digest:weekly": "pnpm --filter @pulseai/worker digest:weekly"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}

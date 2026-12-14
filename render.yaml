@@ -1,0 +1,72 @@
+# Render Blueprint — One-click 24/7 Cloud Deployment for PulseAI Hub API & Worker
+# Deploy frontend (/apps/web) to Vercel pointing NEXT_PUBLIC_API_URL to the Render API URL.
+
+services:
+  - type: web
+    name: pulseai-hub-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_PORT
+        value: "4000"
+      - key: ALLOW_LOCAL_FILE_DB
+        value: "false"
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_CHEAP_MODEL
+        value: gemini-2.5-flash-lite
+      - key: GEMINI_SMART_MODEL
+        value: gemini-2.5-flash
+      - key: DAILY_LLM_BUDGET_USD
+        value: "2.50"
+
+  - type: worker
+    name: pulseai-hub-worker
+    runtime: docker
+    dockerfilePath: ./apps/worker/Dockerfile
+    dockerContext: .
+    plan: starter
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOW_LOCAL_FILE_DB
+        value: "false"
+      - key: MONGODB_URI
+        sync: false
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_CHEAP_MODEL
+        value: gemini-2.5-flash-lite
+      - key: GEMINI_SMART_MODEL
+        value: gemini-2.5-flash
+      - key: DAILY_LLM_BUDGET_USD
+        value: "2.50"
+      - key: ALLOW_HEURISTIC_FALLBACK
+        value: "true"
+      - key: DIGEST_TIMEZONE
+        value: Asia/Kolkata
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_TO
+        sync: false

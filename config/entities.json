@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "entities": [
+    {
+      "slug": "openai",
+      "name": "OpenAI",
+      "aliases": ["GPT", "ChatGPT", "Codex", "Sora", "o1", "o3", "o4"],
+      "type": "lab",
+      "country": "US",
+      "tier": 3,
+      "officialUrl": "https://openai.com",
+      "githubUrl": "https://github.com/openai",
+      "docsUrl": "https://platform.openai.com/docs"
+    },
+    {
+      "slug": "anthropic",
+      "name": "Anthropic",
+      "aliases": ["Claude", "Claude Code", "Claude Sonnet", "Claude Opus", "Claude Haiku", "MCP"],
+      "type": "lab",
+      "country": "US",
+      "tier": 3,
+      "officialUrl": "https://www.anthropic.com",
+      "githubUrl": "https://github.com/anthropics",
+      "docsUrl": "https://docs.anthropic.com"
+    },
+    {
+      "slug": "google-deepmind",
+      "name": "Google DeepMind",
+      "aliases": ["Gemini", "Gemma", "Vertex AI", "Google AI Studio", "DeepMind", "Veo"],
+      "type": "lab",
+      "country": "US",
+      "tier": 3,
+      "officialUrl": "https://deepmind.google",
+      "githubUrl": "https://github.com/google-deepmind",
+      "docsUrl": "https://ai.google.dev/docs"
+    },
+    {
+      "slug": "meta-ai",
+      "name": "Meta AI",
+      "aliases": ["Llama", "Meta Llama", "FAIR"],
+      "type": "lab",
+      "country": "US",
+      "tier": 3,
+      "officialUrl": "https://ai.meta.com",
+      "githubUrl": "https://github.com/meta-llama",
+      "docsUrl": "https://www.llama.com/docs"
+    },
+    {
+      "slug": "mistral",
+      "name": "Mistral AI",
+      "aliases": ["Mistral", "Mixtral", "Codestral", "Pixtral", "Devstral"],
+      "type": "lab",
+      "country": "FR",
+      "tier": 3,
+      "officialUrl": "https://mistral.ai",
+      "githubUrl": "https://github.com/mistralai",
+      "docsUrl": "https://docs.mistral.ai"
+    },
+    {
+      "slug": "xai",
+      "name": "xAI",
+      "aliases": ["Grok"],
+      "type": "lab",
+      "country": "US",
+      "tier": 3,
+      "officialUrl": "https://x.ai",
+      "githubUrl": "https://github.com/xai-org",
+      "docsUrl": "https://docs.x.ai"
+    },
+    {
+      "slug": "deepseek",
+      "name": "DeepSeek",
+      "aliases": ["DeepSeek-R1", "DeepSeek-V3", "DeepSeek-Coder"],
+      "type": "lab",
+      "country": "CN",
+      "tier": 2,
+      "officialUrl": "https://www.deepseek.com",
+      "githubUrl": "https://github.com/deepseek-ai",
+      "docsUrl": "https://api-docs.deepseek.com"
+    },
+    {
+      "slug": "qwen",
+      "name": "Alibaba Qwen",
+      "aliases": ["Qwen", "Qwen2.5", "Qwen3", "QwQ", "Alibaba Cloud AI"],
+      "type": "model-family",
+      "country": "CN",
+      "tier": 2,
+      "officialUrl": "https://qwenlm.github.io",
+      "githubUrl": "https://github.com/QwenLM",
+      "docsUrl": "https://qwen.readthedocs.io"
+    },
+    {
+      "slug": "moonshot-kimi",
+      "name": "Moonshot AI",
+      "aliases": ["Kimi", "Moonshot", "Kimi K2"],
+      "type": "lab",
+      "country": "CN",
+      "tier": 2,
+      "officialUrl": "https://www.moonshot.cn",
+      "githubUrl": "https://github.com/MoonshotAI",
+      "docsUrl": "https://platform.moonshot.ai/docs"
+    },
+    {
+      "slug": "sarvam-ai",
+      "name": "Sarvam AI",
+      "aliases": ["Sarvam", "Sarvam-1", "Sarvam-M", "Bulbul", "Saaras"],
+      "type": "lab",
+      "country": "IN",
+      "tier": 1,
+      "officialUrl": "https://www.sarvam.ai",
+      "githubUrl": "https://github.com/sarvamai",
+      "docsUrl": "https://docs.sarvam.ai"
+    },
+    {
+      "slug": "bharatgen",
+      "name": "BharatGen",
+      "aliases": ["BharatGen LLM", "Param"],
+      "type": "initiative",
+      "country": "IN",
+      "tier": 1,
+      "officialUrl": "https://bharatgen.com",
+      "githubUrl": null,
+      "docsUrl": null
+    },
+    {
+      "slug": "gnani-ai",
+      "name": "Gnani.ai",
+      "aliases": ["Gnani", "Vachana"],
+      "type": "startup",
+      "country": "IN",
+      "tier": 1,
+      "officialUrl": "https://www.gnani.ai",
+      "githubUrl": null,
+      "docsUrl": null
+    },
+    {
+      "slug": "fractal-ai",
+      "name": "Fractal Analytics",
+      "aliases": ["Fractal", "Fathom", "Kalaido"],
+      "type": "company",
+      "country": "IN",
+      "tier": 1,
+      "officialUrl": "https://fractal.ai",
+      "githubUrl": null,
+      "docsUrl": null
+    },
+    {
+      "slug": "krutrim",
+      "name": "Krutrim",
+      "aliases": ["Ola Krutrim", "Krutrim Cloud", "Kruti"],
+      "type": "lab",
+      "country": "IN",
+      "tier": 1,
+      "officialUrl": "https://www.olakrutrim.com",
+      "githubUrl": "https://github.com/ola-krutrim",
+      "docsUrl": "https://cloud.olakrutrim.com/docs"
+    },
+    {
+      "slug": "indiaai-mission",
+      "name": "IndiaAI Mission",
+      "aliases": ["IndiaAI", "AIKosh", "MeitY", "DPDP Act"],
+      "type": "policy",
+      "country": "IN",
+      "tier": 1,
+      "officialUrl": "https://indiaai.gov.in",
+      "githubUrl": null,
+      "docsUrl": "https://indiaai.gov.in"
+    },
+    {
+      "slug": "startup-india",
+      "name": "Startup India",
+      "aliases": ["DPIIT", "Karnataka Startup Cell", "T-Hub", "WE Hub", "Elevate Karnataka"],
+      "type": "policy",
+      "country": "IN",
+      "tier": 1,
+      "officialUrl": "https://www.startupindia.gov.in",
+      "githubUrl": null,
+      "docsUrl": "https://www.startupindia.gov.in"
+    },
+    {
+      "slug": "kiro",
+      "name": "Kiro",
+      "aliases": ["Kiro IDE", "AWS Kiro"],
+      "type": "dev-tool",
+      "country": "US",
+      "tier": 3,
+      "officialUrl": "https://kiro.dev",
+      "githubUrl": null,
+      "docsUrl": "https://kiro.dev/docs"
+    },
+    {
+      "slug": "cursor",
+      "name": "Cursor",
+      "aliases": ["Cursor IDE", "Anysphere"],
+      "type": "dev-tool",
+      "country": "US",
+      "tier": 3,
+      "officialUrl": "https://www.cursor.com",
+      "githubUrl": null,
+      "docsUrl": "https://docs.cursor.com"
+    },
+    {
+      "slug": "github-copilot",
+      "name": "GitHub Copilot",
+      "aliases": ["Copilot", "Copilot Workspace"],
+      "type": "dev-tool",
+      "country": "US",
+      "tier": 3,
+      "officialUrl": "https://github.com/features/copilot",
+      "githubUrl": "https://github.com/github",
+      "docsUrl": "https://docs.github.com/copilot"
+    },
+    {
+      "slug": "model-context-protocol",
+      "name": "Model Context Protocol",
+      "aliases": ["MCP", "MCP Server", "MCP Servers"],
+      "type": "framework",
+      "country": "GLOBAL",
+      "tier": 3,
+      "officialUrl": "https://modelcontextprotocol.io",
+      "githubUrl": "https://github.com/modelcontextprotocol",
+      "docsUrl": "https://modelcontextprotocol.io/introduction"
+    },
+    {
+      "slug": "huggingface",
+      "name": "Hugging Face",
+      "aliases": ["HF", "Transformers", "HuggingFace"],
+      "type": "platform",
+      "country": "US",
+      "tier": 3,
+      "officialUrl": "https://huggingface.co",
+      "githubUrl": "https://github.com/huggingface",
+      "docsUrl": "https://huggingface.co/docs"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "validate-declarative-configs",
+      "description": "Validate config/sources.yaml and config/entities.json syntax and schema whenever saved",
+      "trigger": "PostFileSave",
+      "matcher": "config/(sources\\.yaml|entities\\.json)$",
+      "enabled": true,
+      "timeout": 30,
+      "action": {
+        "type": "agent",
+        "prompt": "A PulseAI Hub config file ({{filePath}}) was modified. Verify that it is valid YAML/JSON, conforms to the required fields in .kiro/specs/pulseai-hub/requirements.md (name, type, url, tier, country, language, pollInterval, enabled for sources.yaml; entity structure for entities.json), and has no duplicate IDs or URLs. Report any issues immediately."
+      }
+    },
+    {
+      "name": "guard-no-hardcoded-models-dates-or-entities",
+      "description": "Ensure TypeScript code never hardcodes LLM model names, dates, or model/company entity lists",
+      "trigger": "PostFileSave",
+      "matcher": "(apps|packages)/.*\\.tsx?$",
+      "enabled": true,
+      "timeout": 30,
+      "action": {
+        "type": "agent",
+        "prompt": "Inspect {{filePath}} for PulseAI Hub steering violations: (1) hardcoded Anthropic/LLM model IDs instead of CHEAP_MODEL/SMART_MODEL env vars, (2) hardcoded current dates instead of system clock UTC timestamps, (3) hardcoded model/company/product names in business logic instead of loading config/entities.json, or (4) scraping code targeting X, Instagram, or LinkedIn. Flag and fix any violation."
+      }
+    },
+    {
+      "name": "run-tests-after-spec-task",
+      "description": "Run workspace tests after a spec task finishes to verify no regressions",
+      "trigger": "PostTaskExec",
+      "enabled": true,
+      "timeout": 120,
+      "action": {
+        "type": "command",
+        "command": "pnpm test"
+      }
+    }
+  ]
+}

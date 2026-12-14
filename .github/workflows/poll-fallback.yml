@@ -1,0 +1,47 @@
+name: PulseAI Hub Fallback Poll
+
+on:
+  schedule:
+    # Optional GitHub Actions fallback every 30 minutes
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: "Poll tier to execute (all | hot | normal | slow)"
+        required: false
+        default: "all"
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile || pnpm install
+      - run: pnpm --filter @pulseai/shared build
+      - name: Run one-shot poll
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'auto' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_CHEAP_MODEL: ${{ vars.GEMINI_CHEAP_MODEL || 'gemini-2.5-flash-lite' }}
+          GEMINI_SMART_MODEL: ${{ vars.GEMINI_SMART_MODEL || 'gemini-2.5-flash' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CHEAP_MODEL: ${{ vars.CHEAP_MODEL || 'claude-3-5-haiku-latest' }}
+          SMART_MODEL: ${{ vars.SMART_MODEL || 'claude-3-5-sonnet-latest' }}
+          DAILY_LLM_BUDGET_USD: ${{ vars.DAILY_LLM_BUDGET_USD || '2.50' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: pnpm --filter @pulseai/worker poll:once -- --tier=${{ github.event.inputs.tier || 'all' }}

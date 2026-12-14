@@ -1,0 +1,951 @@
+# =============================================================================
+# PulseAI Hub - Declarative Source Registry (config/sources.yaml)
+# Add, update, or disable any source by editing this YAML file only.
+# Required fields: name, type, url, tier, country, language, pollInterval, enabled
+# pollInterval values: "hot" (5-10m) | "normal" (30m) | "slow" (6h)
+# tier values: 1 (India) | 2 (Asia) | 3 (Global)
+# =============================================================================
+
+sources:
+  # ---------------------------------------------------------------------------
+  # 1. OFFICIAL LAB BLOGS, CHANGELOGS & RELEASE NOTES (High Authority)
+  # ---------------------------------------------------------------------------
+  - name: OpenAI News RSS
+    type: rss
+    url: https://openai.com/news/rss.xml
+    tier: 3
+    country: US
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 100
+    sectionHint: ai
+
+  - name: Anthropic Release Notes
+    type: changelog-diff
+    url: https://docs.anthropic.com/en/release-notes/overview
+    tier: 3
+    country: US
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 100
+    sectionHint: ai
+
+  - name: Google DeepMind Blog
+    type: rss
+    url: https://deepmind.google/blog/rss.xml
+    tier: 3
+    country: US
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 100
+    sectionHint: ai
+
+  - name: Google AI Developers Blog
+    type: rss
+    url: https://developers.googleblog.com/feeds/posts/default
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 95
+    sectionHint: ai
+
+  - name: Meta AI Engineering Blog
+    type: rss
+    url: https://engineering.fb.com/category/ai-research/feed/
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 95
+    sectionHint: ai
+
+  - name: Mistral AI Changelog
+    type: changelog-diff
+    url: https://docs.mistral.ai/getting-started/changelog/
+    tier: 3
+    country: FR
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 100
+    sectionHint: ai
+
+  - name: xAI Release Notes
+    type: changelog-diff
+    url: https://docs.x.ai/docs/release-notes
+    tier: 3
+    country: US
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 100
+    sectionHint: ai
+
+  - name: DeepSeek Releases & API Updates
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 2
+    country: CN
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 92
+    sectionHint: ai
+    query: "(DeepSeek model OR DeepSeek API OR DeepSeek release OR DeepSeek open-weight)"
+    notes: "Tracks official DeepSeek releases and API updates via Google News RSS."
+
+  - name: Alibaba Qwen Blog
+    type: rss
+    url: https://qwenlm.github.io/blog/index.xml
+    tier: 2
+    country: CN
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 100
+    sectionHint: ai
+
+  - name: Moonshot AI Platform Changelog
+    type: changelog-diff
+    url: https://platform.moonshot.ai/docs/overview
+    tier: 2
+    country: CN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 95
+    sectionHint: ai
+
+  - name: Sarvam AI Blog & Updates
+    type: changelog-diff
+    url: https://www.sarvam.ai/blogs
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 100
+    sectionHint: ai
+    regionTags: ["india", "karnataka", "bengaluru"]
+
+  # ---------------------------------------------------------------------------
+  # 2. AGGREGATORS & DEVELOPER APIS
+  # ---------------------------------------------------------------------------
+  - name: Hacker News Frontpage & Show HN
+    type: hackernews
+    url: https://hn.algolia.com/api/v1/search_by_date
+    tier: 3
+    country: GLOBAL
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 80
+
+  - name: Reddit r/LocalLLaMA
+    type: reddit
+    url: https://www.reddit.com/r/LocalLLaMA/hot.rss
+    tier: 3
+    country: GLOBAL
+    language: en
+    pollInterval: normal
+    enabled: false
+    authority: 65
+    sectionHint: ai
+    notes: "Disabled by default: Reddit returns HTTP 429 to unauthenticated RSS bots. Add REDDIT_CLIENT_ID/SECRET or set enabled: true to retry."
+
+  - name: Reddit r/singularity
+    type: reddit
+    url: https://www.reddit.com/r/singularity/hot.rss
+    tier: 3
+    country: GLOBAL
+    language: en
+    pollInterval: normal
+    enabled: false
+    authority: 60
+    sectionHint: ai
+    notes: "Disabled by default: Reddit returns HTTP 429 to unauthenticated RSS bots."
+
+  - name: Reddit r/startups
+    type: reddit
+    url: https://www.reddit.com/r/startups/hot.rss
+    tier: 3
+    country: GLOBAL
+    language: en
+    pollInterval: normal
+    enabled: false
+    authority: 65
+    sectionHint: startups
+    notes: "Disabled by default: Reddit returns HTTP 429 to unauthenticated RSS bots."
+
+  - name: Reddit r/developersIndia
+    type: reddit
+    url: https://www.reddit.com/r/developersIndia/hot.rss
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: false
+    authority: 70
+    regionTags: ["india"]
+    notes: "Disabled by default: Reddit returns HTTP 429 to unauthenticated RSS bots."
+
+  - name: GitHub AI & Agent Repos
+    type: github
+    url: https://api.github.com/search/repositories
+    tier: 3
+    country: GLOBAL
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 85
+    sectionHint: ai
+    topics: ["llm", "agents", "mcp", "rag"]
+
+  - name: Hugging Face Trending Models & Spaces
+    type: huggingface
+    url: https://huggingface.co/api/models
+    tier: 3
+    country: GLOBAL
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 90
+    sectionHint: ai
+
+  - name: arXiv AI / CL / LG Papers
+    type: arxiv
+    url: https://export.arxiv.org/api/query
+    tier: 3
+    country: GLOBAL
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 85
+    sectionHint: ai
+    query: "cat:cs.AI OR cat:cs.CL OR cat:cs.LG"
+
+  - name: Product Hunt Daily Launches
+    type: producthunt
+    url: https://www.producthunt.com/feed
+    tier: 3
+    country: GLOBAL
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 80
+    sectionHint: startups
+
+  - name: Papers with Code Trending
+    type: paperswithcode
+    url: https://paperswithcode.com/api/v1/papers/
+    tier: 3
+    country: GLOBAL
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 80
+    sectionHint: ai
+    notes: "Public API verified at runtime; auto-skips cleanly if endpoint redirects or ToS restricts access."
+
+  # ---------------------------------------------------------------------------
+  # 3. INDIA MEDIA, GOVERNMENT & ECOSYSTEM (TIER 1)
+  # ---------------------------------------------------------------------------
+  - name: Inc42
+    type: rss
+    url: https://inc42.com/feed/
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 85
+    sectionHint: startups
+    regionTags: ["india", "karnataka", "bengaluru"]
+
+  - name: YourStory
+    type: rss
+    url: https://yourstory.com/feed
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 82
+    sectionHint: startups
+    regionTags: ["india", "karnataka", "bengaluru"]
+
+  - name: Entrackr
+    type: rss
+    url: https://entrackr.com/rss
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 82
+    sectionHint: startups
+    regionTags: ["india"]
+
+  - name: Analytics India Magazine
+    type: rss
+    url: https://analyticsindiamag.com/feed/
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 85
+    sectionHint: ai
+    regionTags: ["india", "karnataka", "bengaluru"]
+
+  - name: MediaNama (via Google News RSS)
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 85
+    sectionHint: ai
+    query: "site:medianama.com (AI OR IndiaAI OR MeitY OR DPDP OR startup OR tech)"
+    regionTags: ["india"]
+    notes: "Uses Google News RSS headlines to respect MediaNama robots.txt."
+
+  - name: Moneycontrol Tech & Startups
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 78
+    query: "site:moneycontrol.com (AI OR startup OR funding OR Bengaluru OR tech)"
+    regionTags: ["india", "maharashtra"]
+    notes: "Google News RSS headlines only; paywalled article bodies are never scraped."
+
+  - name: Economic Times Tech RSS
+    type: rss
+    url: https://economictimes.indiatimes.com/tech/rssfeeds/13357270.cms
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 80
+    regionTags: ["india"]
+    notes: "Official RSS metadata only; paywalled article bodies are never scraped."
+
+  - name: Business Standard Tech
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 78
+    query: "site:business-standard.com (AI OR startup OR funding OR technology)"
+    regionTags: ["india"]
+    notes: "Google News RSS headlines only to respect Business Standard access policy."
+
+  - name: The Hindu BusinessLine Info-Tech RSS
+    type: rss
+    url: https://www.thehindubusinessline.com/info-tech/feeder/default.rss
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 78
+    regionTags: ["india", "tamil-nadu"]
+
+  - name: PIB India Science & Tech Releases
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 95
+    query: "site:pib.gov.in (AI OR IndiaAI OR MeitY OR Startup India OR DPIIT)"
+    regionTags: ["india"]
+
+  - name: IndiaAI & MeitY Policy Watch
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 90
+    sectionHint: ai
+    query: "(IndiaAI Mission OR MeitY AI OR BharatGen OR DPDP Act OR Sarvam AI)"
+    regionTags: ["india"]
+
+  - name: India State Startup Schemes Watch
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 85
+    sectionHint: startups
+    query: "(Startup India DPIIT OR Karnataka startup scheme OR Telangana T-Hub startup OR Tamil Nadu startup)"
+    regionTags: ["india", "karnataka", "bengaluru", "telangana", "hyderabad", "tamil-nadu", "maharashtra"]
+
+  - name: Bengaluru Startups & All Funding Rounds Watch
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 86
+    sectionHint: startups
+    query: "(Bengaluru OR Bangalore) (startup raises OR seed funding OR pre-seed OR Series A OR AI startup launch)"
+    regionTags: ["india", "karnataka", "bengaluru"]
+
+  - name: Bengaluru Tech Talks, AI Meetups & Hackathons Watch
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 82
+    sectionHint: startups
+    query: "(Bengaluru OR Bangalore) (AI meetup OR tech talk OR hackathon OR demo day OR Bengaluru Tech Summit OR startup event)"
+    regionTags: ["india", "karnataka", "bengaluru"]
+
+  - name: AI Coding IDEs, Vibe-Coding & AI Design Websites Watch
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 3
+    country: GLOBAL
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 82
+    sectionHint: ai
+    query: "(AI coding IDE OR vibe coding tool OR AI design website OR Figma AI OR Framer AI OR Cursor OR Kiro OR Lovable OR Bolt.new OR v0) (launch OR pricing OR release)"
+
+  # ---------------------------------------------------------------------------
+  # 4. REGIONAL INDIAN LANGUAGE FEEDS (Google News RSS Multi-Language)
+  # ---------------------------------------------------------------------------
+  - name: Kannada AI & Startups News
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: kn
+    pollInterval: slow
+    enabled: true
+    authority: 72
+    query: "AI OR ಸ್ಟಾರ್ಟ್ಅಪ್ OR ಬೆಂಗಳೂರು ಟೆಕ್ OR ಕೃತಕ ಬುದ್ಧಿಮತ್ತೆ"
+    regionTags: ["india", "karnataka", "bengaluru"]
+
+  - name: Telugu AI & Startups News
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: te
+    pollInterval: slow
+    enabled: true
+    authority: 72
+    query: "(AI OR కృత్రిమ మేధస్సు OR స్టార్టప్ OR హైదరాబాద్ స్టార్టప్)"
+    regionTags: ["india", "telangana", "hyderabad"]
+
+  - name: Tamil AI & Startups News
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: ta
+    pollInterval: slow
+    enabled: true
+    authority: 72
+    query: "(AI OR செயற்கை நுண்ணறிவு OR ஸ்டார்ட்அப்)"
+    regionTags: ["india", "tamil-nadu"]
+
+  - name: Hindi AI & Startups News
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: hi
+    pollInterval: slow
+    enabled: true
+    authority: 72
+    query: "(AI OR आर्टिफिशियल इंटेलिजेंस OR स्टार्टअप फंडिंग)"
+    regionTags: ["india"]
+
+  - name: Malayalam AI & Startups News
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: ml
+    pollInterval: slow
+    enabled: true
+    authority: 70
+    query: "(AI OR നിർമ്മിത ബുദ്ധി OR സ്റ്റാർട്ടപ്പ്)"
+    regionTags: ["india"]
+
+  - name: Marathi AI & Startups News
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: mr
+    pollInterval: slow
+    enabled: true
+    authority: 70
+    query: "(AI OR कृत्रिम बुद्धिमत्ता OR स्टार्टअप)"
+    regionTags: ["india", "maharashtra"]
+
+  - name: Bengali AI & Startups News
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: bn
+    pollInterval: slow
+    enabled: true
+    authority: 70
+    query: "(AI OR কৃত্রিম বুদ্ধিমত্তা OR স্টার্টআপ)"
+    regionTags: ["india"]
+
+  # ---------------------------------------------------------------------------
+  # 5. ASIA (TIER 2) & GLOBAL MEDIA (TIER 3)
+  # ---------------------------------------------------------------------------
+  - name: Tech in Asia
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 2
+    country: SG
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 82
+    sectionHint: startups
+    query: "site:techinasia.com (AI OR startup OR funding OR Singapore OR India)"
+    notes: "Uses Google News RSS headlines to respect Tech in Asia paywall."
+
+  - name: TechNode China Tech
+    type: rss
+    url: https://technode.com/feed/
+    tier: 2
+    country: CN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 80
+
+  - name: TechCrunch
+    type: rss
+    url: https://techcrunch.com/feed/
+    tier: 3
+    country: US
+    language: en
+    pollInterval: hot
+    enabled: true
+    authority: 85
+
+  - name: The Verge AI & Tech
+    type: rss
+    url: https://www.theverge.com/rss/index.xml
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 80
+
+  - name: VentureBeat AI
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 82
+    sectionHint: ai
+    query: "site:venturebeat.com (AI OR LLM OR model OR agent OR startup)"
+    notes: "Uses Google News RSS to avoid direct RSS 429 rate limiting."
+
+  - name: Wired AI
+    type: rss
+    url: https://www.wired.com/feed/tag/ai/latest/rss
+    tier: 3
+    country: US
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 78
+    sectionHint: ai
+
+  - name: Ars Technica
+    type: rss
+    url: https://feeds.arstechnica.com/arstechnica/technology-lab
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 80
+
+  - name: Crunchbase News
+    type: rss
+    url: https://news.crunchbase.com/feed/
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 84
+    sectionHint: startups
+
+  - name: Sifted Europe Startups
+    type: rss
+    url: https://sifted.eu/feed
+    tier: 3
+    country: GB
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 80
+    sectionHint: startups
+
+  - name: Reuters Tech via Google News RSS
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 84
+    query: "site:reuters.com (AI model OR AI startup OR funding OR OpenAI OR Anthropic OR India AI)"
+    notes: "Uses Google News RSS headlines only to respect Reuters paywall and ToS."
+
+  - name: Bloomberg Tech via Google News RSS
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 84
+    query: "site:bloomberg.com (AI model OR AI startup OR funding OR semiconductor OR India tech)"
+    notes: "Uses Google News RSS headlines only to respect Bloomberg paywall and ToS."
+
+  # ---------------------------------------------------------------------------
+  # 6. YOUTUBE CHANNELS (RSS) & OPTIONAL DATA API SEARCH
+  # ---------------------------------------------------------------------------
+  - name: YouTube - Two Minute Papers
+    type: youtube
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCbfYPyITQ-7l4upoX8nvctg
+    tier: 3
+    country: US
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 72
+    sectionHint: ai
+
+  - name: YouTube - Fireship
+    type: youtube
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCsBjURrPoezykLs9EqgamOA
+    tier: 3
+    country: US
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 74
+    sectionHint: ai
+
+  - name: YouTube - AI & India Startups Search
+    type: youtube
+    url: https://www.googleapis.com/youtube/v3/search
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 70
+    query: "India AI startup launch OR new open weight LLM coding agent"
+    notes: "Requires YOUTUBE_API_KEY; skips gracefully when key is not configured."
+
+  # ---------------------------------------------------------------------------
+  # 7. WORLDWIDE NEWS CHANNELS, BIG TECH BLOGS & REGIONAL HUBS
+  # ---------------------------------------------------------------------------
+  - name: BBC News Technology
+    type: rss
+    url: https://feeds.bbci.co.uk/news/technology/rss.xml
+    tier: 3
+    country: GB
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 86
+
+  - name: CNBC Technology & AI
+    type: rss
+    url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 85
+
+  - name: CNN Tech & AI
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 82
+    query: "site:cnn.com (artificial intelligence OR AI model OR startup OR tech)"
+
+  - name: Forbes AI & Startups
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 82
+    query: "site:forbes.com (AI startup OR funding OR unicorn OR LLM OR OpenAI OR Anthropic)"
+
+  - name: Al Jazeera Tech & AI
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 3
+    country: GLOBAL
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 80
+    query: "site:aljazeera.com (artificial intelligence OR AI OR startup OR tech)"
+
+  - name: MIT Technology Review
+    type: rss
+    url: https://www.technologyreview.com/feed/
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 90
+    sectionHint: ai
+
+  - name: NVIDIA AI & Developer Blog
+    type: rss
+    url: https://blogs.nvidia.com/feed/
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 95
+    sectionHint: ai
+
+  - name: AWS Machine Learning & Kiro Blog
+    type: rss
+    url: https://aws.amazon.com/blogs/machine-learning/feed/
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 92
+    sectionHint: ai
+
+  - name: GitHub Blog (Copilot & DevTools)
+    type: rss
+    url: https://github.blog/feed/
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 92
+    sectionHint: ai
+
+  - name: Simon Willison AI & LLM Weblog
+    type: rss
+    url: https://simonwillison.net/atom/everything/
+    tier: 3
+    country: US
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 88
+    sectionHint: ai
+
+  - name: Livemint Technology & Startups
+    type: rss
+    url: https://www.livemint.com/rss/technology
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 83
+    regionTags: ["india"]
+
+  - name: Indian Express Technology
+    type: rss
+    url: https://indianexpress.com/section/technology/feed/
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 82
+    regionTags: ["india"]
+
+  - name: Times of India Tech
+    type: rss
+    url: https://timesofindia.indiatimes.com/rssfeeds/66949542.cms
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 80
+    regionTags: ["india"]
+
+  - name: NDTV Tech & AI News
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 82
+    query: "site:ndtv.com (AI OR artificial intelligence OR startup OR Bengaluru tech)"
+    regionTags: ["india"]
+
+  - name: Deccan Herald Bengaluru Tech & Startups
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 84
+    query: "site:deccanherald.com (Bengaluru startup OR AI OR Karnataka tech OR funding)"
+    regionTags: ["india", "karnataka", "bengaluru"]
+
+  - name: CNBC-TV18 India Tech & Startups
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 1
+    country: IN
+    language: en
+    pollInterval: normal
+    enabled: true
+    authority: 83
+    query: "site:cnbctv18.com (AI OR startup OR funding OR IndiaAI OR Bengaluru)"
+    regionTags: ["india"]
+
+  - name: Japan & Korea AI & Startups Watch
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 2
+    country: JP
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 78
+    query: "(Japan OR Tokyo OR Korea OR Seoul) (AI model OR AI startup OR funding OR Sakana AI OR Naver AI)"
+
+  - name: UAE & Middle East AI & Startups Watch
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 2
+    country: AE
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 78
+    query: "(Dubai OR Abu Dhabi OR UAE OR MENA) (AI startup OR funding OR G42 OR MGX OR tech summit)"
+
+  - name: Singapore & Southeast Asia AI Watch
+    type: google-news-rss
+    url: https://news.google.com/rss/search
+    tier: 2
+    country: SG
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 78
+    query: "(Singapore OR Southeast Asia) (AI startup OR funding OR launch OR LLM)"
+
+  - name: EU-Startups Europe Funding & Launches
+    type: rss
+    url: https://www.eu-startups.com/feed/
+    tier: 3
+    country: GLOBAL
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 80
+    sectionHint: startups
+
+  - name: YouTube - Y Combinator
+    type: youtube
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCcefcZRL2oaA_uBNeo5UOWg
+    tier: 3
+    country: US
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 85
+    sectionHint: startups
+
+  - name: YouTube - AI Explained
+    type: youtube
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCNJ1Ymd5yFuUPtn21xtRbbw
+    tier: 3
+    country: GB
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 82
+    sectionHint: ai
+
+  - name: YouTube - Matt Wolfe AI News
+    type: youtube
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UChpleBmo18P08aKCIgti38g
+    tier: 3
+    country: US
+    language: en
+    pollInterval: slow
+    enabled: true
+    authority: 78
+    sectionHint: ai
