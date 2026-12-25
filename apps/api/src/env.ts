@@ -7,6 +7,7 @@ dotenv.config({ path: path.resolve(process.cwd(), "../../.env") });
 
 const ApiEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  PORT: z.coerce.number().int().min(1).max(65535).optional(),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   MONGODB_URI: z.string().min(1).default("mongodb://localhost:27017/pulseai_hub"),
   CONFIG_DIR: z.string().optional(),

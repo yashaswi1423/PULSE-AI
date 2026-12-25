@@ -8,8 +8,9 @@ async function startServer(): Promise<void> {
   await ensureIndexes(db);
 
   const app = createApp(db);
-  const server = app.listen(env.API_PORT, () => {
-    logger.info({ port: env.API_PORT }, "PulseAI Hub API listening");
+  const port = env.PORT ?? env.API_PORT;
+  const server = app.listen(port, "0.0.0.0", () => {
+    logger.info({ port }, "PulseAI Hub API listening");
   });
 
   const shutdown = async () => {

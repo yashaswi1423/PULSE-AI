@@ -2,11 +2,11 @@ FROM node:22-alpine AS base
 RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
 WORKDIR /app
 
-COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json ./apps/api/
 
-RUN pnpm install --filter @pulseai/api...
+RUN pnpm install --filter @pulseai/api... --prod=false --frozen-lockfile || pnpm install --filter @pulseai/api... --prod=false
 
 COPY packages/shared ./packages/shared
 COPY apps/api ./apps/api
