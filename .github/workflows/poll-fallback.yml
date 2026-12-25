@@ -1,24 +1,37 @@
 name: PulseAI Hub Fallback Poll
 
 on:
-  schedule:
-    # Optional GitHub Actions fallback every 30 minutes
-    - cron: "*/30 * * * *"
+  # Uncomment the schedule below ONLY after configuring the MONGODB_URI secret
+  # (e.g. MongoDB Atlas) in Settings -> Secrets and variables -> Actions.
+  # schedule:
+  #   - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       tier:
         description: "Poll tier to execute (all | hot | normal | slow)"
         required: false
         default: "all"
+        type: choice
+        options:
+          - all
+          - hot
+          - normal
+          - slow
 
 jobs:
   poll:
     runs-on: ubuntu-latest
     steps:
+      - name: Verify MONGODB_URI secret is configured
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+        run: |
+          if [ -z "$MONGODB_URI" ]; then
+            echo "::error::MONGODB_URI secret is not configured. Add a cloud MongoDB URI (e.g. MongoDB Atlas) in Repository Settings -> Secrets and variables -> Actions before running this workflow."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,6 +40,8 @@ jobs:
       - run: pnpm --filter @pulseai/shared build
       - name: Run one-shot poll
         env:
+          NODE_ENV: production
+          ALLOW_LOCAL_FILE_DB: "false"
           MONGODB_URI: ${{ secrets.MONGODB_URI }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'auto' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
