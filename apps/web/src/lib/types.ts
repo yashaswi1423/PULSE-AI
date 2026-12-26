@@ -226,3 +226,89 @@ export interface BengaluruResponse {
   };
   utcNow: string;
 }
+
+export interface LiveStartupJob {
+  id: string;
+  companyId: string;
+  companyName: string;
+  companySummary: string;
+  companyDomain: "ai" | "healthcare-ai" | "devtools" | "fintech" | "saas" | "consumer";
+  companyStage: string;
+  companyArea: string;
+  companyWebsite: string;
+  companyCareersUrl: string;
+  ats: "greenhouse" | "lever" | "ashby";
+  title: string;
+  location: string;
+  department: string | null;
+  employmentType: "internship" | "fresher-fulltime" | "experienced";
+  roleTrack: "ai-ml" | "frontend" | "fullstack" | "qa-testing" | "mobile" | "other";
+  applyUrl: string;
+  packageLabel: string;
+  compensationSource: "listed" | "estimated_band";
+  minStipendK: number;
+  minCtcLpa: number;
+  snippet: string;
+  postedAt: string | null;
+  tags: string[];
+  matchScore: number;
+  matchedSkills: string[];
+  whyYouFit: string;
+}
+
+export interface StartupAtsBoard {
+  id: string;
+  name: string;
+  ats: "greenhouse" | "lever" | "ashby";
+  slug: string;
+  domain: "ai" | "healthcare-ai" | "devtools" | "fintech" | "saas" | "consumer";
+  stage: string;
+  area: string;
+  summary: string;
+  website: string;
+  careersUrl: string;
+  typicalInternshipStipend: string;
+  minStipendK: number;
+  typicalFresherCtcLpa: string;
+  minCtcLpa: number;
+  tags: string[];
+}
+
+export interface JobDiscoveryPortal {
+  id: string;
+  name: string;
+  description: string;
+  url: string;
+  bestFor: string;
+}
+
+export interface JobsResponse {
+  jobs: LiveStartupJob[];
+  startups: StartupAtsBoard[];
+  discoveryPortals: JobDiscoveryPortal[];
+  counts: {
+    totalLiveJobs: number;
+    filteredJobs: number;
+    internships: number;
+    fresherRoles: number;
+    highMatch: number;
+    boardsChecked: number;
+    boardsWithOpenings: number;
+  };
+  thresholds: {
+    minStipendK: number;
+    minCtcLpa: number;
+  };
+  fetchedAt: string;
+  utcNow: string;
+}
+
+export interface TailorApplicationResponse {
+  mode: "gemini" | "template";
+  companyBrief: string;
+  coverLetter: string;
+  coldEmailSubject: string;
+  coldEmailBody: string;
+  resumeTips: string[];
+  generatedAt: string;
+}

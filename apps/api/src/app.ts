@@ -38,6 +38,12 @@ import {
 } from "@pulseai/worker";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
+import {
+  generateTailoredApplication,
+  getLiveBengaluruStartupJobs,
+  scoreJobForProfile,
+  type CandidateMatchInput,
+} from "./jobs-engine.js";
 
 const IS_VERCEL = Boolean(process.env.VERCEL);
 let cloudSyncInFlight = false;
@@ -543,6 +549,123 @@ export function createApp(db: Db): express.Express {
   });
 
   // ---------------------------------------------------------------------------
+  // GET /api/jobs & POST /api/jobs/tailor (Live Bengaluru Startup Openings & Apply Copilot)
+  // ---------------------------------------------------------------------------
+  app.get("/api/jobs", async (req, res, next) => {
+    try {
+      const refresh = req.query.refresh === "1" || req.query.refresh === "true";
+      const employmentType =
+        typeof req.query.employmentType === "string" ? req.query.employmentType.trim() : "";
+      const roleTrack = typeof req.query.roleTrack === "string" ? req.query.roleTrack.trim() : "";
+      const domain = typeof req.query.domain === "string" ? req.query.domain.trim() : "";
+      const search = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
+      const fresherOnly = req.query.fresherOnly === "true" || req.query.fresherOnly === "1";
+      const minStipendK = Number(req.query.minStipendK ?? 10) || 10;
+      const minCtcLpa = Number(req.query.minCtcLpa ?? 5) || 5;
+      const customSkillsRaw =
+        typeof req.query.skills === "string" ? req.query.skills.trim() : "";
+
+      const data = await getLiveBengaluruStartupJobs(refresh);
+
+      let jobs = data.jobs;
+      if (customSkillsRaw) {
+        const customProfile: CandidateMatchInput = {
+          skills: customSkillsRaw
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .slice(0, 30),
+          interests: ["Healthcare AI", "AI Agents", "Startups"],
+          preferInternshipsAndFresher: true,
+        };
+        jobs = jobs
+          .map((job) => ({ ...job, ...scoreJobForProfile(job, customProfile) }))
+          .sort((a, b) => b.matchScore - a.matchScore);
+      }
+
+      const filtered = jobs.filter((job) => {
+        if (job.employmentType === "internship" && job.minStipendK < minStipendK) return false;
+        if (job.employmentType !== "internship" && job.minCtcLpa < minCtcLpa) return false;
+        if (fresherOnly && job.employmentType === "experienced") return false;
+        if (employmentType && job.employmentType !== employmentType) return false;
+        if (roleTrack && job.roleTrack !== roleTrack) return false;
+        if (domain && job.companyDomain !== domain) return false;
+        if (search) {
+          const hay = `${job.title} ${job.companyName} ${job.companySummary} ${job.location} ${job.department ?? ""} ${job.matchedSkills.join(" ")} ${job.tags.join(" ")}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      res.json({
+        jobs: filtered,
+        startups: data.startups,
+        discoveryPortals: data.discoveryPortals,
+        counts: {
+          totalLiveJobs: data.jobs.length,
+          filteredJobs: filtered.length,
+          internships: data.jobs.filter((j) => j.employmentType === "internship").length,
+          fresherRoles: data.jobs.filter((j) => j.employmentType === "fresher-fulltime").length,
+          highMatch: data.jobs.filter((j) => j.matchScore >= 65).length,
+          boardsChecked: data.boardsChecked,
+          boardsWithOpenings: data.boardsWithOpenings,
+        },
+        thresholds: { minStipendK, minCtcLpa },
+        fetchedAt: data.fetchedAt,
+        utcNow: nowUtc().toISOString(),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post("/api/jobs/tailor", submissionLimiter, async (req, res, next) => {
+    try {
+      const body = req.body ?? {};
+      if (!body.job?.companyName || !body.job?.title) {
+        res.status(400).json({ error: "job.companyName and job.title are required" });
+        return;
+      }
+      const tailored = await generateTailoredApplication({
+        job: {
+          companyName: String(body.job.companyName).slice(0, 120),
+          companySummary: String(body.job.companySummary ?? "").slice(0, 500),
+          title: String(body.job.title).slice(0, 160),
+          location: String(body.job.location ?? "Bengaluru").slice(0, 100),
+          packageLabel: String(body.job.packageLabel ?? "Competitive Startup Package").slice(0, 100),
+          employmentType: String(body.job.employmentType ?? "internship").slice(0, 40),
+          snippet: String(body.job.snippet ?? "").slice(0, 500),
+        },
+        candidate: {
+          name: typeof body.candidate?.name === "string" ? body.candidate.name.slice(0, 100) : undefined,
+          college: typeof body.candidate?.college === "string" ? body.candidate.college.slice(0, 140) : undefined,
+          branch: typeof body.candidate?.branch === "string" ? body.candidate.branch.slice(0, 120) : undefined,
+          cgpa: typeof body.candidate?.cgpa === "string" ? body.candidate.cgpa.slice(0, 20) : undefined,
+          skills: Array.isArray(body.candidate?.skills)
+            ? body.candidate.skills.map(String).slice(0, 30)
+            : undefined,
+          experienceSummary:
+            typeof body.candidate?.experienceSummary === "string"
+              ? body.candidate.experienceSummary.slice(0, 900)
+              : undefined,
+          projectsSummary:
+            typeof body.candidate?.projectsSummary === "string"
+              ? body.candidate.projectsSummary.slice(0, 900)
+              : undefined,
+          githubUrl: typeof body.candidate?.githubUrl === "string" ? body.candidate.githubUrl.slice(0, 200) : undefined,
+          linkedinUrl:
+            typeof body.candidate?.linkedinUrl === "string" ? body.candidate.linkedinUrl.slice(0, 200) : undefined,
+          portfolioUrl:
+            typeof body.candidate?.portfolioUrl === "string" ? body.candidate.portfolioUrl.slice(0, 200) : undefined,
+        },
+      });
+      res.json(tailored);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ---------------------------------------------------------------------------
   // GET /api/sources/health
   // ---------------------------------------------------------------------------
   app.get("/api/sources/health", async (_req, res, next) => {
@@ -933,6 +1056,8 @@ export function createApp(db: Db): express.Express {
       const { q, items, now } = await queryPublicFeedItems(req);
       const baseUrl = `${req.protocol}://${req.get("host")}`;
       const selfUrl = `${baseUrl}${req.originalUrl}`;
+      const firstOrigin = env.CORS_ORIGIN.split(",")[0]?.trim();
+      const homeUrl = firstOrigin && firstOrigin !== "*" ? firstOrigin : baseUrl;
       const title = `PulseAI Hub — ${q.section ? q.section.toUpperCase() : "AI & Startups"} (${q.mode === "india" ? "India First" : "Global"})`;
 
       const xmlItems = items
@@ -956,7 +1081,7 @@ export function createApp(db: Db): express.Express {
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>${escapeXml(title)}</title>
-    <link>${escapeXml(env.CORS_ORIGIN.split(",")[0] || "http://localhost:3000")}</link>
+    <link>${escapeXml(homeUrl)}</link>
     <description>Automated India-first AI &amp; Startups intelligence feed from PulseAI Hub.</description>
     <language>en</language>
     <lastBuildDate>${now.toUTCString()}</lastBuildDate>
@@ -976,11 +1101,13 @@ ${xmlItems}
     try {
       const { q, items } = await queryPublicFeedItems(req);
       const baseUrl = `${req.protocol}://${req.get("host")}`;
+      const firstOrigin = env.CORS_ORIGIN.split(",")[0]?.trim();
+      const homeUrl = firstOrigin && firstOrigin !== "*" ? firstOrigin : baseUrl;
       res.setHeader("Content-Type", "application/feed+json; charset=utf-8");
       res.json({
         version: "https://jsonfeed.org/version/1.1",
         title: `PulseAI Hub — ${q.section ? q.section.toUpperCase() : "AI & Startups"} (${q.mode === "india" ? "India First" : "Global"})`,
-        home_page_url: env.CORS_ORIGIN.split(",")[0] || "http://localhost:3000",
+        home_page_url: homeUrl,
         feed_url: `${baseUrl}${req.originalUrl}`,
         items: items.map((item) => ({
           id: item.id,

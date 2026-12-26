@@ -10,8 +10,10 @@ import {
 import {
   AiDirectoryFileSchema,
   BengaluruEventsFileSchema,
+  StartupJobsConfigFileSchema,
   type BengaluruEntry,
   type DirectoryEntry,
+  type StartupJobsConfigFile,
 } from "./directory.js";
 import { EMBEDDED_CONFIG } from "./embedded-config.js";
 
@@ -71,6 +73,17 @@ export function loadBengaluruEventsConfig(configDir?: string): BengaluruEntry[] 
   if (!raw) return [];
   const parsed = JSON.parse(raw);
   return BengaluruEventsFileSchema.parse(parsed).items;
+}
+
+export function loadBengaluruStartupsAtsConfig(configDir?: string): StartupJobsConfigFile {
+  const raw = readConfigText(
+    "bengaluru-startups-ats.json",
+    EMBEDDED_CONFIG.bengaluruStartupsAtsJson,
+    configDir
+  );
+  if (!raw) return { version: 1, startups: [], discoveryPortals: [] };
+  const parsed = JSON.parse(raw);
+  return StartupJobsConfigFileSchema.parse(parsed);
 }
 
 export function slugify(value: string): string {

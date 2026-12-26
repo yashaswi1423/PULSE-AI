@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
+  Briefcase,
   Compass,
   Database,
   MapPin,
@@ -57,6 +58,13 @@ export function CommandPalette({
       hint: "Bengaluru startups, funding, tech talks & grants",
       icon: MapPin,
       run: () => router.push("/bengaluru"),
+    },
+    {
+      id: "jobs",
+      label: "Open Bengaluru Startup Jobs & Apply Copilot",
+      hint: "Live startup internships (>₹10k) & 5+ LPA roles + AI cover letters",
+      icon: Briefcase,
+      run: () => router.push("/jobs"),
     },
     {
       id: "sources",

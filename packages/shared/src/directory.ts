@@ -67,3 +67,38 @@ export const BengaluruEventsFileSchema = z.object({
   version: z.number().int().positive().default(1),
   items: z.array(BengaluruEntrySchema),
 });
+
+export const StartupAtsBoardSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  ats: z.enum(["greenhouse", "lever", "ashby"]),
+  slug: z.string().min(1),
+  domain: z.enum(["ai", "healthcare-ai", "devtools", "fintech", "saas", "consumer"]),
+  stage: z.string().min(2),
+  area: z.string().min(2),
+  summary: z.string().min(10),
+  website: z.string().url(),
+  careersUrl: z.string().url(),
+  typicalInternshipStipend: z.string().min(2),
+  minStipendK: z.number().nonnegative(),
+  typicalFresherCtcLpa: z.string().min(2),
+  minCtcLpa: z.number().nonnegative(),
+  tags: z.array(z.string()).default([]),
+});
+export type StartupAtsBoard = z.infer<typeof StartupAtsBoardSchema>;
+
+export const JobDiscoveryPortalSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string().min(5),
+  url: z.string().url(),
+  bestFor: z.string().min(3),
+});
+export type JobDiscoveryPortal = z.infer<typeof JobDiscoveryPortalSchema>;
+
+export const StartupJobsConfigFileSchema = z.object({
+  version: z.number().int().positive().default(1),
+  startups: z.array(StartupAtsBoardSchema),
+  discoveryPortals: z.array(JobDiscoveryPortalSchema).default([]),
+});
+export type StartupJobsConfigFile = z.infer<typeof StartupJobsConfigFileSchema>;
