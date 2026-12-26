@@ -59,11 +59,11 @@ const DEFAULT_PRIVATE_PROFILE: PrivateCandidateProfile = {
   linkedinUrl: "",
   portfolioUrl: "https://pulseai-hub.vercel.app",
   skillsText:
-    "Python, Java, C, SQL, HTML5, CSS3, JavaScript, React.js, Tailwind CSS, UI/UX, React Native, Node.js, REST APIs, E2E Testing, QA, Manual & Regression Testing, Git, Figma, Framer, AI/ML, Healthcare AI",
+    "Python, JavaScript, TypeScript, Java, C, SQL, React.js, Next.js, HTML5, CSS3, Tailwind CSS, UI/UX, React Native, Node.js, Express.js, REST APIs, MongoDB, Gemini API, LLM APIs, E2E Testing, QA, Manual & Regression Testing, Git, Docker, Vercel, Figma, Framer, Healthcare AI",
   experienceSummary:
-    "3-month Software Testing (QA) Intern at GoLookAround (E2E & regression testing on 3 live products: NxtSft, Horsey, GLA) + Freelance Web Developer (buildtecture.in, onenessyoga.in).",
+    "3-month Software Testing (QA) Intern at GoLookAround (E2E & regression testing on 3 live products: NxtSft, Horsey, GLA across browsers, desktop & mobile) + Freelance Web Developer (buildtecture.in, onenessyoga.in).",
   projectsSummary:
-    "PulseAI Hub (live full-stack Next.js + Express + Gemini AI platform on Vercel), Silver Spectrum TechFest 2025 Hackathon Website, TechVerse Tech Blog Platform.",
+    "PulseAI Hub — AI & Startup Intelligence Platform (live Next.js 15, TypeScript, Express, Gemini API, Vercel app pulling 80 sources, AI tools directory, Bengaluru startup jobs copilot, watchlists & RSS 2.0 feed) + Silver Spectrum TechFest 2025 Hackathon Website.",
   resumeFileName: "",
   resumeDataUrl: "",
 };
