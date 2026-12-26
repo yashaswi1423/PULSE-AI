@@ -13,6 +13,7 @@ import {
   type BengaluruEntry,
   type DirectoryEntry,
 } from "./directory.js";
+import { EMBEDDED_CONFIG } from "./embedded-config.js";
 
 export function resolveConfigDir(explicitDir?: string): string {
   const candidate = explicitDir ?? process.env.CONFIG_DIR;
@@ -30,38 +31,44 @@ export function resolveConfigDir(explicitDir?: string): string {
   return path.resolve(process.cwd(), "config");
 }
 
-export function loadSourcesConfig(configDir?: string): SourceConfig[] {
+function readConfigText(fileName: string, embeddedFallback: string, configDir?: string): string {
   const dir = resolveConfigDir(configDir);
-  const filePath = path.join(dir, "sources.yaml");
-  const raw = fs.readFileSync(filePath, "utf8");
+  const filePath = path.join(dir, fileName);
+  if (fs.existsSync(filePath)) {
+    return fs.readFileSync(filePath, "utf8");
+  }
+  if (embeddedFallback) {
+    return embeddedFallback;
+  }
+  return "";
+}
+
+export function loadSourcesConfig(configDir?: string): SourceConfig[] {
+  const raw = readConfigText("sources.yaml", EMBEDDED_CONFIG.sourcesYaml, configDir);
+  if (!raw) throw new Error("sources.yaml not found");
   const parsed = yaml.load(raw);
   const validated = SourcesFileSchema.parse(parsed);
   return validated.sources;
 }
 
 export function loadEntitiesConfig(configDir?: string): EntityConfig[] {
-  const dir = resolveConfigDir(configDir);
-  const filePath = path.join(dir, "entities.json");
-  const raw = fs.readFileSync(filePath, "utf8");
+  const raw = readConfigText("entities.json", EMBEDDED_CONFIG.entitiesJson, configDir);
+  if (!raw) throw new Error("entities.json not found");
   const parsed = JSON.parse(raw);
   const validated = EntitiesFileSchema.parse(parsed);
   return validated.entities;
 }
 
 export function loadAiDirectoryConfig(configDir?: string): DirectoryEntry[] {
-  const dir = resolveConfigDir(configDir);
-  const filePath = path.join(dir, "ai-directory.json");
-  if (!fs.existsSync(filePath)) return [];
-  const raw = fs.readFileSync(filePath, "utf8");
+  const raw = readConfigText("ai-directory.json", EMBEDDED_CONFIG.aiDirectoryJson, configDir);
+  if (!raw) return [];
   const parsed = JSON.parse(raw);
   return AiDirectoryFileSchema.parse(parsed).items;
 }
 
 export function loadBengaluruEventsConfig(configDir?: string): BengaluruEntry[] {
-  const dir = resolveConfigDir(configDir);
-  const filePath = path.join(dir, "bengaluru-events.json");
-  if (!fs.existsSync(filePath)) return [];
-  const raw = fs.readFileSync(filePath, "utf8");
+  const raw = readConfigText("bengaluru-events.json", EMBEDDED_CONFIG.bengaluruEventsJson, configDir);
+  if (!raw) return [];
   const parsed = JSON.parse(raw);
   return BengaluruEventsFileSchema.parse(parsed).items;
 }

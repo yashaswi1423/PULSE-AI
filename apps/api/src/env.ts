@@ -9,7 +9,11 @@ const ApiEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).optional(),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  MONGODB_URI: z.string().min(1).default("mongodb://localhost:27017/pulseai_hub"),
+  MONGODB_URI: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string().min(1).default("mongodb://localhost:27017/pulseai_hub")
+  ),
+  CRON_SECRET: z.string().optional().default(""),
   CONFIG_DIR: z.string().optional(),
   CORS_ORIGIN: z.string().default("http://localhost:3000"),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),

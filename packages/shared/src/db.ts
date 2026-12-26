@@ -2,36 +2,98 @@ import path from "node:path";
 import { MongoClient, type Db } from "mongodb";
 import { resolveConfigDir } from "./config.js";
 import { createLocalFileDb, flushLocalFileDbs } from "./local-db.js";
+import {
+  createVercelBlobDb,
+  flushVercelBlobDb,
+  reloadVercelBlobDbIfStale,
+} from "./blob-db.js";
+
+export type DbBackendKind = "mongodb" | "vercel-blob" | "local-file-dev";
 
 let cachedClient: MongoClient | null = null;
 let cachedDb: Db | null = null;
-let usingLocalFallback = false;
+let activeBackend: DbBackendKind = "mongodb";
 
 export function isUsingLocalFileDb(): boolean {
-  return usingLocalFallback;
+  return activeBackend === "local-file-dev";
+}
+
+export function isUsingBlobDb(): boolean {
+  return activeBackend === "vercel-blob";
+}
+
+export function getDbBackendName(): DbBackendKind {
+  return activeBackend;
+}
+
+function hasBlobStorageCredentials(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+}
+
+function isLocalhostMongoUri(uri: string): boolean {
+  return /^mongodb:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|\/|$)/i.test(uri.trim());
 }
 
 export async function connectMongo(uri?: string): Promise<{ client: MongoClient | null; db: Db }> {
   if (cachedDb) {
     return { client: cachedClient, db: cachedDb };
   }
-  const mongoUri = uri ?? process.env.MONGODB_URI ?? "mongodb://localhost:27017/pulseai_hub";
+
+  const rawUri = (uri ?? process.env.MONGODB_URI ?? "").trim();
+  const onVercel = Boolean(process.env.VERCEL);
+
+  // On Vercel without an external MongoDB URI, go straight to Vercel Blob cloud storage
+  // instead of waiting on an unreachable localhost MongoDB timeout.
+  if (hasBlobStorageCredentials() && (!rawUri || (onVercel && isLocalhostMongoUri(rawUri)))) {
+    const db = await createVercelBlobDb();
+    cachedClient = null;
+    cachedDb = db;
+    activeBackend = "vercel-blob";
+    return { client: null, db };
+  }
+
+  const mongoUri = rawUri || "mongodb://localhost:27017/pulseai_hub";
   const allowLocalFallback =
     process.env.ALLOW_LOCAL_FILE_DB === "true" ||
     (process.env.NODE_ENV !== "production" && process.env.ALLOW_LOCAL_FILE_DB !== "false");
 
   try {
-    const client = new MongoClient(mongoUri, {
-      maxPoolSize: 20,
-      serverSelectionTimeoutMS: allowLocalFallback ? 2500 : 8000,
-    });
+    // Serverless (Vercel Fluid Compute): keep a small pool per function instance and release
+    // idle connections quickly so we stay well below Atlas M0 connection limits.
+    // Long-running Node server: keep a moderate pool (20) for concurrent requests.
+    const client = new MongoClient(
+      mongoUri,
+      onVercel
+        ? {
+            maxPoolSize: 5,
+            minPoolSize: 0,
+            maxIdleTimeMS: 20_000,
+            connectTimeoutMS: 10_000,
+            socketTimeoutMS: 30_000,
+            serverSelectionTimeoutMS: 8_000,
+          }
+        : {
+            maxPoolSize: 20,
+            serverSelectionTimeoutMS: allowLocalFallback ? 2500 : 8000,
+          }
+    );
     await client.connect();
     const db = client.db();
     cachedClient = client;
     cachedDb = db;
-    usingLocalFallback = false;
+    activeBackend = "mongodb";
     return { client, db };
   } catch (err) {
+    if (hasBlobStorageCredentials()) {
+      console.warn(
+        "[PulseAI Hub] MongoDB unreachable; falling back to connected Vercel Blob cloud store."
+      );
+      const db = await createVercelBlobDb();
+      cachedClient = null;
+      cachedDb = db;
+      activeBackend = "vercel-blob";
+      return { client: null, db };
+    }
     if (!allowLocalFallback) {
       throw err;
     }
@@ -42,23 +104,36 @@ export async function connectMongo(uri?: string): Promise<{ client: MongoClient 
     );
     cachedClient = null;
     cachedDb = createLocalFileDb(localDbPath);
-    usingLocalFallback = true;
+    activeBackend = "local-file-dev";
     return { client: null, db: cachedDb };
   }
 }
 
-export async function closeMongo(): Promise<void> {
+export async function flushCloudDb(force = false): Promise<void> {
   flushLocalFileDbs();
+  if (activeBackend === "vercel-blob") {
+    await flushVercelBlobDb(force);
+  }
+}
+
+export async function reloadCloudDbIfStale(force = false): Promise<void> {
+  if (activeBackend === "vercel-blob") {
+    await reloadVercelBlobDbIfStale(force);
+  }
+}
+
+export async function closeMongo(): Promise<void> {
+  await flushCloudDb();
   if (cachedClient) {
     await cachedClient.close();
   }
   cachedClient = null;
   cachedDb = null;
-  usingLocalFallback = false;
+  activeBackend = "mongodb";
 }
 
 export async function ensureIndexes(db: Db): Promise<void> {
-  if (usingLocalFallback) return;
+  if (activeBackend !== "mongodb") return;
 
   // items
   const items = db.collection("items");

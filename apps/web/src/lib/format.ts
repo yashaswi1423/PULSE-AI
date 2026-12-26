@@ -1,5 +1,9 @@
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") || "http://localhost:4000";
+  process.env.NEXT_PUBLIC_API_URL !== undefined
+    ? process.env.NEXT_PUBLIC_API_URL.trim().replace(/\/+$/, "")
+    : process.env.NODE_ENV === "production"
+      ? ""
+      : "http://localhost:4000";
 
 export const DEFAULT_TIMEZONE =
   process.env.NEXT_PUBLIC_DEFAULT_TIMEZONE || "Asia/Kolkata";

@@ -11,11 +11,13 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "tsc -p tsconfig.test.json && node --test dist-test/*.test.js"
+    "embed-config": "node scripts/embed-config.mjs",
+    "build": "node scripts/embed-config.mjs && tsc -p tsconfig.json",
+    "typecheck": "node scripts/embed-config.mjs && tsc --noEmit -p tsconfig.json",
+    "test": "node scripts/embed-config.mjs && tsc -p tsconfig.test.json && node --test dist-test/*.test.js"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "js-yaml": "^4.1.0",
     "mongodb": "^6.13.0",
     "zod": "^3.24.2"

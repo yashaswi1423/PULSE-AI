@@ -7,7 +7,10 @@ dotenv.config({ path: path.resolve(process.cwd(), "../../.env") });
 
 const WorkerEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
-  MONGODB_URI: z.string().min(1).default("mongodb://localhost:27017/pulseai_hub"),
+  MONGODB_URI: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string().min(1).default("mongodb://localhost:27017/pulseai_hub")
+  ),
   CONFIG_DIR: z.string().optional(),
   HTTP_USER_AGENT: z
     .string()

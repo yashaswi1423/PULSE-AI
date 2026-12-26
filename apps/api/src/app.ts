@@ -10,8 +10,8 @@ import {
   canonicalizeUrl,
   computeRankingScore,
   EntityReviewBodySchema,
-  flushLocalFileDbs,
-  isUsingLocalFileDb,
+  flushCloudDb,
+  getDbBackendName,
   ItemsQuerySchema,
   loadAiDirectoryConfig,
   loadBengaluruEventsConfig,
@@ -19,16 +19,103 @@ import {
   loadSourcesConfig,
   nowUtc,
   PollIntervalSchema,
+  reloadCloudDbIfStale,
   SubmissionBodySchema,
   utcDateKey,
   WatchlistBodySchema,
   type EntityDocument,
+  type PollInterval,
   type SourceHealthDocument,
   type StoryDocument,
   type WatchlistDocument,
 } from "@pulseai/shared";
+import {
+  computeWeeklyTrends,
+  processPendingSubmissions,
+  runPollTier,
+} from "@pulseai/worker";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
+
+const IS_VERCEL = Boolean(process.env.VERCEL);
+let cloudSyncInFlight = false;
+let cloudSyncTier: PollInterval | "all" | null = null;
+
+async function runCloudSyncNow(db: Db, tier: PollInterval | "all"): Promise<{
+  skipped: boolean;
+  tier: PollInterval | "all";
+  itemsCount: number;
+}> {
+  if (cloudSyncInFlight) {
+    const itemsCount = await db.collection<StoryDocument>("items").countDocuments({});
+    return { skipped: true, tier: cloudSyncTier ?? tier, itemsCount };
+  }
+  cloudSyncInFlight = true;
+  cloudSyncTier = tier;
+  const now = nowUtc();
+  try {
+    await db.collection("worker_status").updateOne(
+      { _id: "main" as unknown as never },
+      {
+        $set: {
+          status: "polling",
+          currentTier: tier,
+          lastHeartbeatAt: now,
+          schedules: {
+            hot: "Hourly (Vercel Schedule) + On-Demand Sync",
+            normal: "Hourly (Vercel Schedule)",
+            slow: "On-Demand (tier=all)",
+          },
+        },
+        $setOnInsert: { startedAt: now },
+      },
+      { upsert: true }
+    );
+    await runPollTier(db, tier);
+    await computeWeeklyTrends(db);
+    const doneAt = nowUtc();
+    await db.collection("worker_status").updateOne(
+      { _id: "main" as unknown as never },
+      {
+        $set: {
+          status: "idle",
+          currentTier: null,
+          lastHeartbeatAt: doneAt,
+          lastSyncAt: doneAt,
+          lastSyncTier: tier,
+          lastError: null,
+        },
+      },
+      { upsert: true }
+    );
+    await flushCloudDb(true);
+    const itemsCount = await db.collection<StoryDocument>("items").countDocuments({});
+    return { skipped: false, tier, itemsCount };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    logger.error({ err: message, tier }, "Cloud sync execution failed");
+    await db
+      .collection("worker_status")
+      .updateOne(
+        { _id: "main" as unknown as never },
+        {
+          $set: {
+            status: "idle",
+            currentTier: null,
+            lastHeartbeatAt: nowUtc(),
+            lastError: message.slice(0, 500),
+          },
+        },
+        { upsert: true }
+      )
+      .catch(() => undefined);
+    await flushCloudDb().catch(() => undefined);
+    throw err;
+  } finally {
+    cloudSyncInFlight = false;
+    cloudSyncTier = null;
+  }
+}
 
 export function createApp(db: Db): express.Express {
   const app = express();
@@ -46,6 +133,11 @@ export function createApp(db: Db): express.Express {
   );
   app.use(express.json({ limit: "256kb" }));
   app.use(pinoHttp({ logger }));
+  app.use((_req, _res, next) => {
+    reloadCloudDbIfStale()
+      .then(() => next())
+      .catch(next);
+  });
 
   const standardLimiter = rateLimit({
     windowMs: env.RATE_LIMIT_WINDOW_MS,
@@ -73,7 +165,7 @@ export function createApp(db: Db): express.Express {
       await db.command({ ping: 1 });
       res.json({
         status: "ok",
-        database: isUsingLocalFileDb() ? "local-file-dev" : "mongodb",
+        database: getDbBackendName(),
         utcNow: nowUtc().toISOString(),
       });
     } catch (err) {
@@ -349,7 +441,7 @@ export function createApp(db: Db): express.Express {
         );
       }
 
-      flushLocalFileDbs();
+      await flushCloudDb();
       const updated = await col.findOne({ slug: existing.slug });
       res.json({ entity: updated });
     } catch (err) {
@@ -504,22 +596,40 @@ export function createApp(db: Db): express.Express {
     const now = nowUtc();
     const doc = await db.collection("worker_status").findOne({ _id: "main" as unknown as never });
     const lastHeartbeat = doc?.lastHeartbeatAt ? new Date(doc.lastHeartbeatAt as Date) : null;
-    const online = Boolean(lastHeartbeat && now.getTime() - lastHeartbeat.getTime() < 45_000);
+    const online = IS_VERCEL
+      ? true
+      : Boolean(lastHeartbeat && now.getTime() - lastHeartbeat.getTime() < 45_000);
     const pendingSync = await db.collection("sync_requests").countDocuments({ status: "pending" });
 
     return {
       online,
-      status: online ? ((doc?.status as string) ?? "idle") : "offline",
-      currentTier: online ? ((doc?.currentTier as string | null) ?? null) : null,
-      lastHeartbeatAt: lastHeartbeat ? lastHeartbeat.toISOString() : null,
+      status: cloudSyncInFlight
+        ? "polling"
+        : online
+          ? ((doc?.status as string) ?? "idle")
+          : "offline",
+      currentTier: cloudSyncInFlight
+        ? cloudSyncTier
+        : online
+          ? ((doc?.currentTier as string | null) ?? null)
+          : null,
+      lastHeartbeatAt: lastHeartbeat ? lastHeartbeat.toISOString() : (IS_VERCEL ? now.toISOString() : null),
       lastSyncAt: doc?.lastSyncAt ? new Date(doc.lastSyncAt as Date).toISOString() : null,
       lastSyncTier: (doc?.lastSyncTier as string | null) ?? null,
       startedAt: doc?.startedAt ? new Date(doc.startedAt as Date).toISOString() : null,
-      schedules: (doc?.schedules as Record<string, string> | undefined) ?? {
-        hot: "*/10 * * * *",
-        normal: "*/30 * * * *",
-        slow: "0 */6 * * *",
-      },
+      schedules: (doc?.schedules as Record<string, string> | undefined) ?? (
+        IS_VERCEL
+          ? {
+              hot: "Hourly (Vercel Schedule) + On-Demand Sync",
+              normal: "Hourly (Vercel Schedule)",
+              slow: "On-Demand (tier=all)",
+            }
+          : {
+              hot: "*/10 * * * *",
+              normal: "*/30 * * * *",
+              slow: "0 */6 * * *",
+            }
+      ),
       pendingSyncCount: pendingSync,
       utcNow: now.toISOString(),
     };
@@ -538,6 +648,21 @@ export function createApp(db: Db): express.Express {
       const rawTier = typeof req.body?.tier === "string" ? req.body.tier : "hot";
       const tier = rawTier === "all" ? "all" : PollIntervalSchema.parse(rawTier);
 
+      if (IS_VERCEL) {
+        const result = await runCloudSyncNow(db, tier);
+        res.status(200).json({
+          queued: false,
+          synced: !result.skipped,
+          tier: result.tier,
+          itemsCount: result.itemsCount,
+          workerOnline: true,
+          message: result.skipped
+            ? `A cloud sync (${result.tier}) is already running.`
+            : `Live cloud sync (${result.tier}) finished! ${result.itemsCount} stories in hub.`,
+        });
+        return;
+      }
+
       const now = nowUtc();
       const existingPending = await db.collection("sync_requests").findOne({ status: "pending" });
       if (!existingPending) {
@@ -546,7 +671,7 @@ export function createApp(db: Db): express.Express {
           status: "pending",
           requestedAt: now,
         });
-        flushLocalFileDbs();
+        await flushCloudDb();
       }
 
       const worker = await getWorkerStatusPayload();
@@ -562,6 +687,40 @@ export function createApp(db: Db): express.Express {
       next(err);
     }
   });
+
+  // ---------------------------------------------------------------------------
+  // GET & POST /api/cron/poll (Authenticated scheduled cloud sync endpoint)
+  // ---------------------------------------------------------------------------
+  const handleCronPoll = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (env.CRON_SECRET) {
+        const authHeader = req.headers.authorization || "";
+        if (authHeader !== `Bearer ${env.CRON_SECRET}`) {
+          res.status(401).json({ error: "Unauthorized" });
+          return;
+        }
+      }
+      const rawTier =
+        typeof req.query.tier === "string"
+          ? req.query.tier
+          : typeof req.body?.tier === "string"
+            ? req.body.tier
+            : "all";
+      const tier = rawTier === "all" ? "all" : PollIntervalSchema.parse(rawTier);
+      await reloadCloudDbIfStale(true);
+      const result = await runCloudSyncNow(db, tier);
+      res.json({
+        ok: true,
+        ...result,
+        database: getDbBackendName(),
+        utcNow: nowUtc().toISOString(),
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+  app.get("/api/cron/poll", handleCronPoll);
+  app.post("/api/cron/poll", handleCronPoll);
 
   // ---------------------------------------------------------------------------
   // GET /api/stats
@@ -690,7 +849,7 @@ export function createApp(db: Db): express.Express {
         createdAt: nowUtc(),
       };
       await col.insertOne(doc);
-      flushLocalFileDbs();
+      await flushCloudDb();
       res.status(201).json({ item: doc });
     } catch (err) {
       next(err);
@@ -712,7 +871,7 @@ export function createApp(db: Db): express.Express {
       if (typeof anyCol.deleteOne === "function") {
         await anyCol.deleteOne({ id: req.params.id });
       }
-      flushLocalFileDbs();
+      await flushCloudDb();
       res.json({ deleted: true, id: req.params.id });
     } catch (err) {
       next(err);
@@ -865,10 +1024,19 @@ ${xmlItems}
       };
 
       const result = await db.collection("submissions").insertOne(record);
-      flushLocalFileDbs();
+      if (IS_VERCEL) {
+        try {
+          await processPendingSubmissions(db, loadEntitiesConfig(env.CONFIG_DIR));
+        } catch (subErr) {
+          logger.warn({ err: subErr }, "Inline submission processing failed; left pending");
+        }
+      }
+      await flushCloudDb();
       res.status(201).json({
         submission: { id: String(result.insertedId), ...record },
-        message: "Link queued — the live worker will enrich & publish it within seconds!",
+        message: IS_VERCEL
+          ? "Link enriched & published to PulseAI Hub!"
+          : "Link queued — the live worker will enrich & publish it within seconds!",
       });
     } catch (err) {
       next(err);
@@ -878,14 +1046,56 @@ ${xmlItems}
   // ---------------------------------------------------------------------------
   // GET /api/stream (Server-Sent Events for live "N new updates" banner)
   // ---------------------------------------------------------------------------
-  app.get("/api/stream", (req, res) => {
+  app.get("/api/stream", async (req, res) => {
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache, no-transform");
     res.setHeader("Connection", "keep-alive");
     res.flushHeaders?.();
 
-    let lastChecked = nowUtc();
+    const now = nowUtc();
 
+    // On Vercel serverless, use short-lived SSE polling with EventSource `retry: 30000`
+    // and `Last-Event-ID` instead of holding a function open for 300s per idle tab.
+    if (IS_VERCEL) {
+      res.write(`retry: 30000\n`);
+      const lastIdHeader = req.headers["last-event-id"];
+      const lastEventId = typeof lastIdHeader === "string" ? lastIdHeader : "";
+      const since = lastEventId ? new Date(lastEventId) : null;
+
+      res.write(`id: ${now.toISOString()}\nevent: connected\ndata: ${JSON.stringify({ utcNow: now.toISOString() })}\n\n`);
+
+      if (since && !Number.isNaN(since.getTime())) {
+        try {
+          const fresh = await db
+            .collection<StoryDocument>("items")
+            .find({ createdAt: { $gt: since } })
+            .sort({ createdAt: -1 })
+            .limit(20)
+            .toArray();
+          if (fresh.length > 0) {
+            res.write(
+              `id: ${now.toISOString()}\nevent: new_items\ndata: ${JSON.stringify({
+                count: fresh.length,
+                items: fresh,
+              })}\n\n`
+            );
+            const breaking = fresh.filter((i) => i.isBreaking);
+            if (breaking.length > 0) {
+              res.write(
+                `id: ${now.toISOString()}\nevent: breaking_item\ndata: ${JSON.stringify({ items: breaking })}\n\n`
+              );
+            }
+          }
+        } catch (err) {
+          logger.warn({ err }, "Serverless SSE delta check error");
+        }
+      }
+
+      res.end();
+      return;
+    }
+
+    let lastChecked = now;
     res.write(`event: connected\ndata: ${JSON.stringify({ utcNow: lastChecked.toISOString() })}\n\n`);
 
     const pollInterval = setInterval(async () => {
