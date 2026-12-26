@@ -330,6 +330,9 @@ export async function enrichNormalizedItem(
     } catch (err) {
       validationFeedback = err instanceof Error ? err.message : String(err);
       logger.warn({ itemId: item.id, provider, attempt, err: validationFeedback }, "LLM enrichment error");
+      if ((err as Error & { nonRetryable?: boolean })?.nonRetryable) {
+        break;
+      }
     }
   }
 

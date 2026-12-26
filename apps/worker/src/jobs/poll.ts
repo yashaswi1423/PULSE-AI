@@ -78,9 +78,12 @@ async function pollSingleSource(
       return;
     }
 
+    const itemsToIngest = process.env.VERCEL
+      ? fetchResult.items.slice(0, 12)
+      : fetchResult.items;
     const ingestStats = fetchResult.notModified
       ? { fetched: 0, cachedSkipped: 0, mergedDuplicates: 0, published: 0, droppedAudit: 0, errors: 0 }
-      : await ingestRawItems(db, fetchResult.items, source, trackedEntities);
+      : await ingestRawItems(db, itemsToIngest, source, trackedEntities);
 
     await healthCol.updateOne(
       { sourceName: source.name },

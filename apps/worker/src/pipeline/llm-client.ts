@@ -100,7 +100,11 @@ async function callGemini(options: LlmCallOptions): Promise<LlmCallResponse> {
 
       const raw = await res.text();
       if (!res.ok) {
-        throw new Error(`Gemini API HTTP ${res.status}: ${raw.slice(0, 300)}`);
+        const err = new Error(`Gemini API HTTP ${res.status}: ${raw.slice(0, 300)}`);
+        if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+          (err as Error & { nonRetryable?: boolean }).nonRetryable = true;
+        }
+        throw err;
       }
 
       const data = JSON.parse(raw) as {
@@ -128,6 +132,9 @@ async function callGemini(options: LlmCallOptions): Promise<LlmCallResponse> {
       };
     } catch (err) {
       clearTimeout(timer);
+      if ((err as Error & { nonRetryable?: boolean })?.nonRetryable) {
+        throw err;
+      }
       if (attempt < 2) {
         await sleep(1000 * (attempt + 1));
         continue;

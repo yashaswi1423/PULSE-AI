@@ -21,8 +21,8 @@ const WorkerEnvSchema = z.object({
   // LLM config — provider & model IDs come strictly from environment variables
   LLM_PROVIDER: z.enum(["auto", "gemini", "anthropic", "openai-compatible"]).default("auto"),
   GEMINI_API_KEY: z.string().optional().default(""),
-  GEMINI_CHEAP_MODEL: z.string().min(1).default("gemini-2.5-flash-lite"),
-  GEMINI_SMART_MODEL: z.string().min(1).default("gemini-2.5-flash"),
+  GEMINI_CHEAP_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
+  GEMINI_SMART_MODEL: z.string().min(1).default("gemini-3.5-flash"),
 
   ANTHROPIC_API_KEY: z.string().optional().default(""),
   CHEAP_MODEL: z.string().min(1).default("claude-3-5-haiku-latest"),
