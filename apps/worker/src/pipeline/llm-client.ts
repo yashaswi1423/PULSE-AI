@@ -50,7 +50,16 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+let geminiQuotaCooldownUntil = 0;
+let consecutiveGemini429 = 0;
+
 async function callGemini(options: LlmCallOptions): Promise<LlmCallResponse> {
+  if (Date.now() < geminiQuotaCooldownUntil) {
+    const err = new Error("Gemini quota cooldown active; falling back cleanly");
+    (err as Error & { nonRetryable?: boolean }).nonRetryable = true;
+    throw err;
+  }
+
   const model = options.tier === "smart" ? env.GEMINI_SMART_MODEL : env.GEMINI_CHEAP_MODEL;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
@@ -89,10 +98,35 @@ async function callGemini(options: LlmCallOptions): Promise<LlmCallResponse> {
       });
       clearTimeout(timer);
 
-      if (res.status === 429 || res.status >= 500) {
+      if (res.status === 429) {
+        const raw429 = await res.text();
+        consecutiveGemini429 += 1;
+        const isQuotaExhausted = /exceeded your current quota|quota/i.test(raw429);
+        if (isQuotaExhausted || consecutiveGemini429 >= 2) {
+          geminiQuotaCooldownUntil = Date.now() + 5 * 60_000;
+          logger.warn(
+            { model, consecutiveGemini429, cooldownSec: 300 },
+            "Gemini rate/quota limit reached; activating 5m fast-fallback cooldown"
+          );
+          const err = new Error(`Gemini API HTTP 429: ${raw429.slice(0, 200)}`);
+          (err as Error & { nonRetryable?: boolean }).nonRetryable = true;
+          throw err;
+        }
         if (attempt < 2) {
           const backoffMs = 1500 * (attempt + 1) + Math.random() * 500;
-          logger.warn({ status: res.status, model, attempt, backoffMs }, "Gemini transient/rate limit; backing off");
+          logger.warn({ status: res.status, model, attempt, backoffMs }, "Gemini transient rate limit; backing off");
+          await sleep(backoffMs);
+          continue;
+        }
+        const err = new Error(`Gemini API HTTP 429: ${raw429.slice(0, 200)}`);
+        (err as Error & { nonRetryable?: boolean }).nonRetryable = true;
+        throw err;
+      }
+
+      if (res.status >= 500) {
+        if (attempt < 2) {
+          const backoffMs = 1500 * (attempt + 1) + Math.random() * 500;
+          logger.warn({ status: res.status, model, attempt, backoffMs }, "Gemini transient 5xx; backing off");
           await sleep(backoffMs);
           continue;
         }
@@ -106,6 +140,8 @@ async function callGemini(options: LlmCallOptions): Promise<LlmCallResponse> {
         }
         throw err;
       }
+
+      consecutiveGemini429 = 0;
 
       const data = JSON.parse(raw) as {
         candidates?: Array<{
