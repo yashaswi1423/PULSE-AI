@@ -102,9 +102,10 @@ function classifyEmploymentType(title: string, commitment?: string): EmploymentT
     return "internship";
   }
   const isSenior =
-    /\b(senior|sr\.?|staff|principal|lead|manager|director|head of|vp|vice president|chief|architect|iii|iv|v|l5|l6|l7|distinguished|group product|founding.*lead)\b/i.test(
+    /\b(senior|sr\.?|staff|principal|lead|manager|director|head of|vp|vice president|chief|architect|distinguished|group product|founding.*lead)\b/i.test(
       title
-    );
+    ) ||
+    /\b(sde|sdet|engineer|developer|scientist|analyst)\s*[-–]?\s*(ii|iii|iv|v|[2-6])\b/i.test(title);
   if (isSenior) return "experienced";
 
   const isFresherOrJunior =
@@ -192,15 +193,23 @@ export function scoreJobForProfile(
   job: Omit<LiveStartupJob, "matchScore" | "matchedSkills" | "whyYouFit">,
   profile: CandidateMatchInput = DEFAULT_ANONYMIZED_PROFILE
 ): { matchScore: number; matchedSkills: string[]; whyYouFit: string } {
-  const haystack = `${job.title} ${job.department ?? ""} ${job.companyName} ${job.companySummary} ${job.snippet} ${job.tags.join(" ")}`;
+  const titleAndDept = `${job.title} ${job.department ?? ""}`;
+  const haystack = `${titleAndDept} ${job.snippet}`;
   const profileSkillsLower = profile.skills.map((s) => s.toLowerCase()).join(" ");
   const matchedSkills: string[] = [];
-  let score = 28; // Baseline for verified Bengaluru tech startup
+  let score = 24; // Baseline for verified Bengaluru tech startup
+
+  const isNonTechRole =
+    /\b(sales|account executive|sdr|bdr|legal|counsel|accounting|audit|tax|finance|fp&a|recruiter|talent|people operations|hr\b|human resources|mechanical|electrical|hardware|manufacturing|regulatory|clinical trial|marketing|brand|procurement|supply chain|customer threat)\b/i.test(
+      titleAndDept
+    );
 
   for (const matcher of SKILL_MATCHERS) {
     if (matcher.regex.test(haystack)) {
       matchedSkills.push(matcher.label);
-      score += matcher.weight;
+      // Title match counts stronger than body snippet mention
+      const inTitle = matcher.regex.test(titleAndDept);
+      score += inTitle ? matcher.weight : Math.round(matcher.weight * 0.55);
     }
   }
 
@@ -212,30 +221,32 @@ export function scoreJobForProfile(
     if (new RegExp(`\\b${esc}\\b`, "i").test(haystack)) {
       if (!matchedSkills.some((m) => m.toLowerCase().includes(sk.toLowerCase()))) {
         matchedSkills.push(sk);
-        score += 5;
+        score += 4;
       }
     }
   }
 
   // Seniority alignment for 8th-semester B.Tech AIML student
   if (job.employmentType === "internship") {
-    score += 22;
+    score += 20;
   } else if (job.employmentType === "fresher-fulltime") {
-    score += 14;
+    score += 12;
   } else {
-    score -= 22;
+    score -= 24;
   }
 
   // Role track alignment with candidate's core strengths
-  if (["frontend", "qa-testing", "ai-ml", "fullstack", "mobile"].includes(job.roleTrack)) {
-    score += 10;
+  if (isNonTechRole) {
+    score -= 36;
+  } else if (["frontend", "qa-testing", "ai-ml", "fullstack", "mobile"].includes(job.roleTrack)) {
+    score += 14;
   } else {
-    score -= 15;
+    score -= 16;
   }
 
-  // Healthcare AI bonus (directly matches resume About Me!)
-  if (job.companyDomain === "healthcare-ai" || /health|medtech|clinical/i.test(profileSkillsLower)) {
-    if (job.companyDomain === "healthcare-ai") score += 12;
+  // Healthcare AI bonus (directly matches resume About Me!) for tech roles only
+  if (!isNonTechRole && (job.companyDomain === "healthcare-ai" || /health|medtech|clinical/i.test(profileSkillsLower))) {
+    if (job.companyDomain === "healthcare-ai") score += 10;
   }
 
   // Bengaluru on-site / hybrid bonus
