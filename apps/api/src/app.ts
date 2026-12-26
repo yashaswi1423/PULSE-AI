@@ -9,6 +9,8 @@ import { ZodError } from "zod";
 import {
   canonicalizeUrl,
   computeRankingScore,
+  connectMongo,
+  ensureIndexes,
   EntityReviewBodySchema,
   flushCloudDb,
   getDbBackendName,
@@ -1160,3 +1162,29 @@ ${xmlItems}
 
   return app;
 }
+
+// Lazy-initialized Express app default export for Vercel Express Functions
+let lazyVercelAppPromise: Promise<express.Express> | null = null;
+
+function getLazyVercelApp(): Promise<express.Express> {
+  if (!lazyVercelAppPromise) {
+    lazyVercelAppPromise = (async () => {
+      const { db } = await connectMongo(env.MONGODB_URI);
+      await ensureIndexes(db);
+      return createApp(db);
+    })().catch((err) => {
+      lazyVercelAppPromise = null;
+      throw err;
+    });
+  }
+  return lazyVercelAppPromise;
+}
+
+const vercelApp: express.Express = express();
+vercelApp.use((req, res, next) => {
+  getLazyVercelApp()
+    .then((inner) => inner(req, res, next))
+    .catch(next);
+});
+
+export default vercelApp;
