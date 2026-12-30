@@ -20,6 +20,7 @@ import {
 import { API_BASE_URL, formatRelativeTime } from "@/lib/format";
 import type { WorkerStatusResponse } from "@/lib/types";
 import { CommandPalette } from "./CommandPalette";
+import { SubmitLinkModal } from "./SubmitLinkModal";
 
 interface NavbarProps {
   sseConnected?: boolean;
@@ -39,6 +40,9 @@ export function Navbar({
   const [syncingClick, setSyncingClick] = useState(false);
   const [syncToast, setSyncToast] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [localSubmitOpen, setLocalSubmitOpen] = useState(false);
+
+  const handleOpenSubmit = onOpenSubmit ?? (() => setLocalSubmitOpen(true));
 
   const loadWorkerStatus = useCallback(async () => {
     try {
@@ -167,16 +171,14 @@ export function Navbar({
               </span>
             </button>
 
-            {onOpenSubmit && (
-              <button
-                type="button"
-                onClick={onOpenSubmit}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/15 px-2.5 py-1.5 text-xs font-semibold text-cyan-300 ring-1 ring-cyan-500/40 transition hover:bg-cyan-500/25"
-              >
-                <PlusCircle className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Submit</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleOpenSubmit}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/15 px-2.5 py-1.5 text-xs font-semibold text-cyan-300 ring-1 ring-cyan-500/40 transition hover:bg-cyan-500/25"
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Submit</span>
+            </button>
 
             {onToggleAlerts && (
               <button
@@ -233,8 +235,11 @@ export function Navbar({
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         onTriggerSync={triggerSync}
-        onOpenSubmit={onOpenSubmit}
+        onOpenSubmit={handleOpenSubmit}
       />
+      {!onOpenSubmit && (
+        <SubmitLinkModal open={localSubmitOpen} onClose={() => setLocalSubmitOpen(false)} />
+      )}
     </>
   );
 }

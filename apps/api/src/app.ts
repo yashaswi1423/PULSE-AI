@@ -42,6 +42,7 @@ import {
   generateTailoredApplication,
   getLiveBengaluruStartupJobs,
   scoreJobForProfile,
+  TailorRequestSchema,
   type CandidateMatchInput,
 } from "./jobs-engine.js";
 
@@ -560,8 +561,8 @@ export function createApp(db: Db): express.Express {
       const domain = typeof req.query.domain === "string" ? req.query.domain.trim() : "";
       const search = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
       const fresherOnly = req.query.fresherOnly === "true" || req.query.fresherOnly === "1";
-      const minStipendK = Number(req.query.minStipendK ?? 10) || 10;
-      const minCtcLpa = Number(req.query.minCtcLpa ?? 5) || 5;
+      const minStipendK = Math.max(0, Number(req.query.minStipendK ?? 10) || 10);
+      const minCtcLpa = Math.max(0, Number(req.query.minCtcLpa ?? 5) || 5);
       const customSkillsRaw =
         typeof req.query.skills === "string" ? req.query.skills.trim() : "";
 
@@ -621,44 +622,8 @@ export function createApp(db: Db): express.Express {
 
   app.post("/api/jobs/tailor", submissionLimiter, async (req, res, next) => {
     try {
-      const body = req.body ?? {};
-      if (!body.job?.companyName || !body.job?.title) {
-        res.status(400).json({ error: "job.companyName and job.title are required" });
-        return;
-      }
-      const tailored = await generateTailoredApplication({
-        job: {
-          companyName: String(body.job.companyName).slice(0, 120),
-          companySummary: String(body.job.companySummary ?? "").slice(0, 500),
-          title: String(body.job.title).slice(0, 160),
-          location: String(body.job.location ?? "Bengaluru").slice(0, 100),
-          packageLabel: String(body.job.packageLabel ?? "Competitive Startup Package").slice(0, 100),
-          employmentType: String(body.job.employmentType ?? "internship").slice(0, 40),
-          snippet: String(body.job.snippet ?? "").slice(0, 500),
-        },
-        candidate: {
-          name: typeof body.candidate?.name === "string" ? body.candidate.name.slice(0, 100) : undefined,
-          college: typeof body.candidate?.college === "string" ? body.candidate.college.slice(0, 140) : undefined,
-          branch: typeof body.candidate?.branch === "string" ? body.candidate.branch.slice(0, 120) : undefined,
-          cgpa: typeof body.candidate?.cgpa === "string" ? body.candidate.cgpa.slice(0, 20) : undefined,
-          skills: Array.isArray(body.candidate?.skills)
-            ? body.candidate.skills.map(String).slice(0, 30)
-            : undefined,
-          experienceSummary:
-            typeof body.candidate?.experienceSummary === "string"
-              ? body.candidate.experienceSummary.slice(0, 900)
-              : undefined,
-          projectsSummary:
-            typeof body.candidate?.projectsSummary === "string"
-              ? body.candidate.projectsSummary.slice(0, 900)
-              : undefined,
-          githubUrl: typeof body.candidate?.githubUrl === "string" ? body.candidate.githubUrl.slice(0, 200) : undefined,
-          linkedinUrl:
-            typeof body.candidate?.linkedinUrl === "string" ? body.candidate.linkedinUrl.slice(0, 200) : undefined,
-          portfolioUrl:
-            typeof body.candidate?.portfolioUrl === "string" ? body.candidate.portfolioUrl.slice(0, 200) : undefined,
-        },
-      });
+      const parsed = TailorRequestSchema.parse(req.body);
+      const tailored = await generateTailoredApplication(parsed);
       res.json(tailored);
     } catch (err) {
       next(err);

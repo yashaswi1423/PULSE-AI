@@ -108,6 +108,7 @@ export default function BengaluruJobsPage() {
   const [data, setData] = useState<JobsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -150,6 +151,7 @@ export default function BengaluruJobsPage() {
     async (forceRefresh = false) => {
       if (forceRefresh) setRefreshing(true);
       else setLoading(true);
+      setError(null);
       try {
         const params = new URLSearchParams();
         params.set("minStipendK", "10");
@@ -163,9 +165,10 @@ export default function BengaluruJobsPage() {
         if (forceRefresh) params.set("refresh", "1");
 
         const res = await fetch(`${API_BASE_URL}/api/jobs?${params.toString()}`);
-        if (res.ok) {
-          setData(await res.json());
-        }
+        if (!res.ok) throw new Error(`API returned HTTP ${res.status}`);
+        setData(await res.json());
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to fetch Bengaluru startup boards");
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -289,7 +292,7 @@ export default function BengaluruJobsPage() {
   );
 
   return (
-    <div className="min-h-screen text-slate-100">
+    <div className="flex-1 text-slate-100">
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-4 py-6">
@@ -437,15 +440,36 @@ export default function BengaluruJobsPage() {
                   onChange={(e) => savePrivateProfile({ ...profile, portfolioUrl: e.target.value })}
                   className="rounded-xl border border-slate-800 bg-surface-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
                 />
+                <input
+                  type="text"
+                  placeholder="College / University"
+                  value={profile.college}
+                  onChange={(e) => savePrivateProfile({ ...profile, college: e.target.value })}
+                  className="rounded-xl border border-slate-800 bg-surface-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  placeholder="Degree / Branch / Semester"
+                  value={profile.branch}
+                  onChange={(e) => savePrivateProfile({ ...profile, branch: e.target.value })}
+                  className="rounded-xl border border-slate-800 bg-surface-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  placeholder="CGPA (e.g. 7.64)"
+                  value={profile.cgpa}
+                  onChange={(e) => savePrivateProfile({ ...profile, cgpa: e.target.value })}
+                  className="rounded-xl border border-slate-800 bg-surface-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                />
               </div>
 
-              <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-slate-400">
                     Skills (used for live job matching)
                   </label>
                   <textarea
-                    rows={2}
+                    rows={3}
                     value={profile.skillsText}
                     onChange={(e) => savePrivateProfile({ ...profile, skillsText: e.target.value })}
                     className="w-full rounded-xl border border-slate-800 bg-surface-900 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none"
@@ -453,12 +477,23 @@ export default function BengaluruJobsPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-slate-400">
-                    Experience &amp; Projects (used by AI Cover Letter Copilot)
+                    Experience (used by AI Cover Letter Copilot)
                   </label>
                   <textarea
-                    rows={2}
+                    rows={3}
                     value={profile.experienceSummary}
                     onChange={(e) => savePrivateProfile({ ...profile, experienceSummary: e.target.value })}
+                    className="w-full rounded-xl border border-slate-800 bg-surface-900 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-400">
+                    Key Projects (used by AI Cover Letter Copilot)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={profile.projectsSummary}
+                    onChange={(e) => savePrivateProfile({ ...profile, projectsSummary: e.target.value })}
                     className="w-full rounded-xl border border-slate-800 bg-surface-900 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none"
                   />
                 </div>
@@ -631,6 +666,19 @@ export default function BengaluruJobsPage() {
               </span>
             )}
           </div>
+
+          {error && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/35 bg-rose-950/35 px-4 py-3 text-xs text-rose-200">
+              <span>Unable to fetch live Bengaluru startup boards: {error}</span>
+              <button
+                type="button"
+                onClick={() => void loadJobs(true)}
+                className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-3 py-1 font-semibold text-rose-100 hover:bg-rose-500/35"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Retry
+              </button>
+            </div>
+          )}
 
           {loading ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

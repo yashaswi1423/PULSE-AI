@@ -7,7 +7,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "start": "node dist/index.js",
-    "test": "tsc --noEmit -p tsconfig.json"
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/*.test.js"
   },
   "dependencies": {
     "@pulseai/shared": "workspace:*",

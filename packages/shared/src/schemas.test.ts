@@ -5,6 +5,7 @@ import { EnrichmentResultSchema } from "./schemas.js";
 import {
   loadAiDirectoryConfig,
   loadBengaluruEventsConfig,
+  loadBengaluruStartupsAtsConfig,
   loadEntitiesConfig,
   loadSourcesConfig,
 } from "./config.js";
@@ -51,12 +52,13 @@ describe("Zod JSON enrichment validation and declarative configs", () => {
     assert.equal(result.success, false);
   });
 
-  it("loads and validates config/sources.yaml, entities.json, ai-directory.json, and bengaluru-events.json cleanly", () => {
+  it("loads and validates config/sources.yaml, entities.json, ai-directory.json, bengaluru-events.json, and bengaluru-startups-ats.json cleanly", () => {
     const configDir = path.resolve(process.cwd(), "../../config");
     const sources = loadSourcesConfig(configDir);
     const entities = loadEntitiesConfig(configDir);
     const directory = loadAiDirectoryConfig(configDir);
     const blrEvents = loadBengaluruEventsConfig(configDir);
+    const blrJobs = loadBengaluruStartupsAtsConfig(configDir);
 
     assert.ok(sources.length >= 20);
     assert.ok(sources.some((s) => s.tier === 1 && s.country === "IN"));
@@ -66,5 +68,8 @@ describe("Zod JSON enrichment validation and declarative configs", () => {
     assert.ok(directory.some((d) => d.category === "coding-ide"));
     assert.ok(directory.some((d) => d.category === "ai-design"));
     assert.ok(blrEvents.length >= 10);
+    assert.ok(blrJobs.startups.length >= 25);
+    assert.ok(blrJobs.startups.every((s) => s.minStipendK >= 10 && s.minCtcLpa >= 5));
+    assert.ok(blrJobs.discoveryPortals.length >= 5);
   });
 });

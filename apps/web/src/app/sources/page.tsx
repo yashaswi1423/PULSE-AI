@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, RefreshCw, Search, ShieldAlert, Zap } from "lucide-react";
 import { CountryFlag } from "@/components/CountryFlag";
 import { Navbar } from "@/components/Navbar";
-import type { SourcesHealthResponse } from "@/lib/types";
+import type { SourcesHealthResponse, WorkerStatusResponse } from "@/lib/types";
 import { API_BASE_URL, formatViewerDateTime } from "@/lib/format";
 
 function statusBadge(status: string) {
@@ -24,14 +24,18 @@ function statusBadge(status: string) {
 
 export default function SourcesHealthPage() {
   const [data, setData] = useState<SourcesHealthResponse | null>(null);
+  const [workerStatus, setWorkerStatus] = useState<WorkerStatusResponse | null>(null);
   const [filterTier, setFilterTier] = useState<string>("");
   const [filterStatus, setFilterStatus] = useState<string>("");
   const [search, setSearch] = useState<string>("");
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   async function triggerFullSync(tier: "hot" | "all") {
+    setSyncing(true);
+    setSyncNotice(`Syncing ${tier} sources...`);
     try {
       const res = await fetch(`${API_BASE_URL}/api/sync`, {
         method: "POST",
@@ -39,10 +43,13 @@ export default function SourcesHealthPage() {
         body: JSON.stringify({ tier }),
       });
       const json = await res.json();
-      setSyncNotice(json.message || "Sync queued");
-      setTimeout(() => setSyncNotice(null), 5000);
+      setSyncNotice(json.message || "Sync completed");
+      await load();
+      setTimeout(() => setSyncNotice(null), 6000);
     } catch {
       setSyncNotice("Could not reach API");
+    } finally {
+      setSyncing(false);
     }
   }
 
@@ -50,9 +57,15 @@ export default function SourcesHealthPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/sources/health`);
+      const [res, workerRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/sources/health`),
+        fetch(`${API_BASE_URL}/api/worker/status`),
+      ]);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setData(await res.json());
+      if (workerRes.ok) {
+        setWorkerStatus(await workerRes.json());
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load source health");
     } finally {
@@ -81,7 +94,7 @@ export default function SourcesHealthPage() {
     }) ?? [];
 
   return (
-    <div className="min-h-screen text-slate-100">
+    <div className="flex-1 text-slate-100">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -126,11 +139,12 @@ export default function SourcesHealthPage() {
             </select>
             <button
               type="button"
+              disabled={syncing}
               onClick={() => triggerFullSync("all")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 ring-1 ring-cyan-500/40 hover:bg-cyan-500/25"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 ring-1 ring-cyan-500/40 hover:bg-cyan-500/25 disabled:opacity-50"
             >
-              <Zap className="h-3.5 w-3.5" />
-              Sync All {data?.summary.total ?? ""} Now
+              {syncing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
+              {syncing ? "Syncing..." : `Sync All ${data?.summary.total ?? ""} Now`}
             </button>
             <button
               type="button"
@@ -147,9 +161,9 @@ export default function SourcesHealthPage() {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-950/20 px-4 py-3 text-xs text-slate-200">
           <span>
             <strong className="text-emerald-300">24/7 Automatic Polling:</strong>{" "}
-            <span className="font-mono text-cyan-300">hot</span> every 10m •{" "}
-            <span className="font-mono text-cyan-300">normal</span> every 30m •{" "}
-            <span className="font-mono text-cyan-300">slow</span> every 6h (uses ETag/304 conditional requests &amp; respects robots.txt).
+            <span className="font-mono text-cyan-300">hot</span> ({workerStatus?.schedules?.hot ?? "Hourly / 10m"}) •{" "}
+            <span className="font-mono text-cyan-300">normal</span> ({workerStatus?.schedules?.normal ?? "Hourly / 30m"}) •{" "}
+            <span className="font-mono text-cyan-300">slow</span> ({workerStatus?.schedules?.slow ?? "On-Demand / 6h"}) — uses ETag/304 conditional requests &amp; respects robots.txt.
           </span>
           {syncNotice && <span className="font-semibold text-cyan-300">{syncNotice}</span>}
         </div>

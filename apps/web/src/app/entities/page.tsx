@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, ExternalLink, GitMerge, Github, Sparkles, X } from "lucide-react";
+import { Check, ExternalLink, GitMerge, Github, RefreshCw, Sparkles, X } from "lucide-react";
 import { CountryFlag } from "@/components/CountryFlag";
 import { Navbar } from "@/components/Navbar";
 import type { EntitiesResponse, EntityItem } from "@/lib/types";
@@ -14,10 +14,12 @@ export default function EntitiesPage() {
   const [mergeTargetBySlug, setMergeTargetBySlug] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [busySlug, setBusySlug] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const params = new URLSearchParams({ status: tab });
       if (search.trim()) params.set("search", search.trim());
@@ -25,14 +27,15 @@ export default function EntitiesPage() {
         fetch(`${API_BASE_URL}/api/entities?${params.toString()}`),
         fetch(`${API_BASE_URL}/api/entities?status=tracked`),
       ]);
-      if (res.ok) {
-        const json: EntitiesResponse = await res.json();
-        setData(json);
-      }
+      if (!res.ok) throw new Error(`API returned HTTP ${res.status}`);
+      const json: EntitiesResponse = await res.json();
+      setData(json);
       if (trackedRes.ok) {
         const tJson: EntitiesResponse = await trackedRes.json();
         setTrackedOptions(tJson.entities);
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load entities");
     } finally {
       setLoading(false);
     }
@@ -62,7 +65,7 @@ export default function EntitiesPage() {
   }
 
   return (
-    <div className="min-h-screen text-slate-100">
+    <div className="flex-1 text-slate-100">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -105,6 +108,19 @@ export default function EntitiesPage() {
             </button>
           ))}
         </div>
+
+        {error && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/35 bg-rose-950/35 px-4 py-3 text-xs text-rose-200">
+            <span>Unable to load entities: {error}</span>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-3 py-1 font-semibold text-rose-100 hover:bg-rose-500/35"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Retry
+            </button>
+          </div>
+        )}
 
         {loading ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

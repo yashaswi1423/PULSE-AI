@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { z } from "zod";
 import { loadBengaluruStartupsAtsConfig, nowUtc, type StartupAtsBoard } from "@pulseai/shared";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
@@ -80,7 +81,7 @@ const INDIA_BLR_RE = /\b(bengaluru|bangalore|karnataka|india|ind|blr|pan[- ]indi
 const STRICT_NON_INDIA_RE =
   /\b(united states|usa|us only|san francisco|new york|austin|seattle|boston|london|united kingdom|uk only|germany|berlin|france|paris|canada|toronto|americas|amer|emea|europe|australia|sydney|singapore|dublin|belgrade|tokyo|japan)\b/i;
 
-function isBengaluruOrIndiaLocation(location: string): boolean {
+export function isBengaluruOrIndiaLocation(location: string): boolean {
   const loc = (location || "").trim();
   if (!loc) return false;
   if (/\b(bengaluru|bangalore|karnataka|india)\b/i.test(loc)) return true;
@@ -103,7 +104,7 @@ function stripHtml(html: string): string {
     .trim();
 }
 
-function classifyEmploymentType(title: string, commitment?: string): EmploymentType {
+export function classifyEmploymentType(title: string, commitment?: string): EmploymentType {
   const text = `${title} ${commitment ?? ""}`;
   if (/\b(intern|internship|trainee|apprentice|co-?op|student|summer analyst)\b/i.test(text)) {
     return "internship";
@@ -122,7 +123,7 @@ function classifyEmploymentType(title: string, commitment?: string): EmploymentT
   return isFresherOrJunior ? "fresher-fulltime" : "experienced";
 }
 
-function classifyRoleTrack(title: string, department?: string | null): RoleTrack {
+export function classifyRoleTrack(title: string, department?: string | null): RoleTrack {
   const hay = `${title} ${department ?? ""}`;
   if (/\b(qa|sdet|quality|test|testing|automation.*test|manual test|regression)\b/i.test(hay)) {
     return "qa-testing";
@@ -150,7 +151,7 @@ function classifyRoleTrack(title: string, department?: string | null): RoleTrack
   return "other";
 }
 
-function extractListedCompensation(text: string): {
+export function extractListedCompensation(text: string): {
   label: string | null;
   rejectedLowPay: boolean;
 } {
@@ -530,29 +531,34 @@ export async function getLiveBengaluruStartupJobs(forceRefresh = false): Promise
   };
 }
 
-export interface TailorRequest {
-  job: {
-    companyName: string;
-    companySummary: string;
-    title: string;
-    location: string;
-    packageLabel: string;
-    employmentType: string;
-    snippet?: string;
-  };
-  candidate: {
-    name?: string;
-    college?: string;
-    branch?: string;
-    cgpa?: string;
-    skills?: string[];
-    experienceSummary?: string;
-    projectsSummary?: string;
-    githubUrl?: string;
-    linkedinUrl?: string;
-    portfolioUrl?: string;
-  };
-}
+export const TailorRequestSchema = z.object({
+  job: z.object({
+    companyName: z.string().trim().min(1).max(120),
+    companySummary: z.string().trim().max(500).optional().default(""),
+    title: z.string().trim().min(1).max(160),
+    location: z.string().trim().max(100).optional().default("Bengaluru"),
+    packageLabel: z.string().trim().max(100).optional().default("Competitive Startup Package"),
+    employmentType: z.string().trim().max(40).optional().default("internship"),
+    snippet: z.string().trim().max(500).optional(),
+  }),
+  candidate: z
+    .object({
+      name: z.string().trim().max(100).optional(),
+      college: z.string().trim().max(140).optional(),
+      branch: z.string().trim().max(120).optional(),
+      cgpa: z.string().trim().max(20).optional(),
+      skills: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
+      experienceSummary: z.string().trim().max(900).optional(),
+      projectsSummary: z.string().trim().max(900).optional(),
+      githubUrl: z.string().trim().max(200).optional(),
+      linkedinUrl: z.string().trim().max(200).optional(),
+      portfolioUrl: z.string().trim().max(200).optional(),
+    })
+    .optional()
+    .default({}),
+});
+
+export type TailorRequest = z.infer<typeof TailorRequestSchema>;
 
 export interface TailorResponse {
   mode: "gemini" | "template";
@@ -564,7 +570,7 @@ export interface TailorResponse {
   generatedAt: string;
 }
 
-function buildTemplateTailor(input: TailorRequest): TailorResponse {
+export function buildTemplateTailor(input: TailorRequest): TailorResponse {
   const { job, candidate } = input;
   const name = candidate.name?.trim() || "Candidate";
   const college = candidate.college?.trim() || "New Horizon College of Engineering, Bengaluru";
@@ -573,6 +579,7 @@ function buildTemplateTailor(input: TailorRequest): TailorResponse {
   const exp =
     candidate.experienceSummary?.trim() ||
     "Completed a 3-month QA/Software Testing internship at GoLookAround (E2E & regression testing on 3 live products) and built/shipped 4+ production web applications (including buildtecture.in, onenessyoga.in, and PulseAI Hub).";
+  const projects = candidate.projectsSummary?.trim();
   const links = [candidate.githubUrl, candidate.linkedinUrl, candidate.portfolioUrl]
     .filter(Boolean)
     .join(" | ");
@@ -583,13 +590,13 @@ function buildTemplateTailor(input: TailorRequest): TailorResponse {
   return {
     mode: "template",
     companyBrief: `${job.companyName} (${job.location}) — ${job.companySummary} Compensation: ${job.packageLabel}.`,
-    coverLetter: `Dear ${job.companyName} Hiring Team,\n\nI am excited to apply for ${roleAsk} as ${job.title} at ${job.companyName}. As a ${branch} student at ${college}, I closely follow ${job.companyName}'s work (${job.companySummary.slice(0, 140)}) and would love to contribute from Bengaluru immediately.\n\nIn my recent work, ${exp} My hands-on stack spans ${skills}, giving me the versatility to ship production UIs, test end-to-end flows reliably, and integrate AI/REST APIs quickly in a fast-moving startup environment.\n\nI would welcome a quick conversation to share my live deployments and discuss how I can add value to the ${job.companyName} team right away.${links ? `\n\nLinks: ${links}` : ""}\n\nBest regards,\n${name}`,
+    coverLetter: `Dear ${job.companyName} Hiring Team,\n\nI am excited to apply for ${roleAsk} as ${job.title} at ${job.companyName}. As a ${branch} student at ${college}, I closely follow ${job.companyName}'s work (${job.companySummary.slice(0, 140)}) and would love to contribute from Bengaluru immediately.\n\nIn my recent work, ${exp}${projects ? ` Key projects include ${projects}.` : ""} My hands-on stack spans ${skills}, giving me the versatility to ship production UIs, test end-to-end flows reliably, and integrate AI/REST APIs quickly in a fast-moving startup environment.\n\nI would welcome a quick conversation to share my live deployments and discuss how I can add value to the ${job.companyName} team right away.${links ? `\n\nLinks: ${links}` : ""}\n\nBest regards,\n${name}`,
     coldEmailSubject: `Application: ${job.title} (${branch}, Bengaluru) — ${name}`,
-    coldEmailBody: `Hi ${job.companyName} Team,\n\nI'm ${name}, an 8th-semester B.E. AI & ML student in Bengaluru applying for the ${job.title} role.\n\nQuick highlights:\n- ${exp}\n- Core stack: ${skills}\n- Immediately available for Bengaluru on-site/hybrid startup roles.\n\nI've attached my resume below${links ? ` (${links})` : ""} and would love to connect for a quick 10-minute chat.\n\nBest,\n${name}`,
+    coldEmailBody: `Hi ${job.companyName} Team,\n\nI'm ${name}, an 8th-semester B.E. AI & ML student in Bengaluru applying for the ${job.title} role.\n\nQuick highlights:\n- ${exp}${projects ? `\n- Featured project: ${projects.slice(0, 180)}` : ""}\n- Core stack: ${skills}\n- Immediately available for Bengaluru on-site/hybrid startup roles.\n\nI've attached my resume below${links ? ` (${links})` : ""} and would love to connect for a quick 10-minute chat.\n\nBest,\n${name}`,
     resumeTips: [
       `Put your live deployed PulseAI Hub (Next.js + Express + Gemini AI + Vercel) at the top of Projects — startups love live production URLs.`,
       `Mirror exact keywords from ${job.companyName}'s "${job.title}" posting in your top 3 skill lines and first project bullet.`,
-      `Quantify impact (e.g., "3 live products E2E tested", "4+ production websites shipped", "380+ live stories indexed") so recruiters scan value in 6 seconds.`,
+      `Quantify impact (e.g., "3 live products E2E tested", "4+ production websites shipped", "1,200+ live stories indexed") so recruiters scan value in 6 seconds.`,
     ],
     generatedAt: nowUtc().toISOString(),
   };

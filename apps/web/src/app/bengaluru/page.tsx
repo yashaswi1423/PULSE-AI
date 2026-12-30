@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Calendar,
   ExternalLink,
   IndianRupee,
   MapPin,
   Mic,
+  RefreshCw,
   Rocket,
   Search,
   Sparkles,
@@ -19,6 +20,7 @@ import { StoryCard } from "@/components/StoryCard";
 import { StoryDetailModal } from "@/components/StoryDetailModal";
 import type { BengaluruEntry, BengaluruResponse, StoryItem } from "@/lib/types";
 import { API_BASE_URL } from "@/lib/format";
+import { useSavedItems } from "@/lib/saved";
 
 const EVENT_TYPE_TABS = [
   { id: "", label: "All Bengaluru" },
@@ -58,43 +60,34 @@ export default function BengaluruHubPage() {
   const [pricingType, setPricingType] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedStory, setSelectedStory] = useState<StoryItem | null>(null);
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const { savedIds, toggleSave } = useSavedItems();
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams();
-        if (type) params.set("type", type);
-        if (pricingType) params.set("pricingType", pricingType);
-        if (search.trim()) params.set("search", search.trim());
-        const res = await fetch(`${API_BASE_URL}/api/bengaluru?${params.toString()}`);
-        if (res.ok && active) {
-          setData(await res.json());
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (type) params.set("type", type);
+      if (pricingType) params.set("pricingType", pricingType);
+      if (search.trim()) params.set("search", search.trim());
+      const res = await fetch(`${API_BASE_URL}/api/bengaluru?${params.toString()}`);
+      if (!res.ok) throw new Error(`API returned HTTP ${res.status}`);
+      setData(await res.json());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load Bengaluru hub");
+    } finally {
+      setLoading(false);
     }
-    load();
-    return () => {
-      active = false;
-    };
   }, [type, pricingType, search]);
 
-  function toggleSave(item: StoryItem) {
-    setSavedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(item.id)) next.delete(item.id);
-      else next.add(item.id);
-      return next;
-    });
-  }
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   return (
-    <div className="min-h-screen text-slate-100">
+    <div className="flex-1 text-slate-100">
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-4 py-6">
@@ -187,6 +180,18 @@ export default function BengaluruHubPage() {
         </div>
 
         {/* Section 1: Bengaluru Tech Talks, Meetups, Hackathons & Funding Programs */}
+        {error && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/35 bg-rose-950/35 px-4 py-3 text-xs text-rose-200">
+            <span>Unable to load Bengaluru ecosystem feed: {error}</span>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-3 py-1 font-semibold text-rose-100 hover:bg-rose-500/35"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Retry
+            </button>
+          </div>
+        )}
         <section className="mb-10">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-lg font-bold text-white">

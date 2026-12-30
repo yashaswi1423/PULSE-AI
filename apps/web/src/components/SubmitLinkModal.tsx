@@ -7,9 +7,10 @@ import { API_BASE_URL } from "@/lib/format";
 interface SubmitLinkModalProps {
   open: boolean;
   onClose: () => void;
+  onSubmitted?: () => void;
 }
 
-export function SubmitLinkModal({ open, onClose }: SubmitLinkModalProps) {
+export function SubmitLinkModal({ open, onClose, onSubmitted }: SubmitLinkModalProps) {
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
@@ -40,11 +41,14 @@ export function SubmitLinkModal({ open, onClose }: SubmitLinkModalProps) {
       } else {
         setFeedback({
           type: "ok",
-          message: "Link queued! The worker will enrich and publish it in the next cycle.",
+          message:
+            data.message ||
+            "Link queued! The worker will enrich and publish it in the next cycle.",
         });
         setUrl("");
         setTitle("");
         setNote("");
+        onSubmitted?.();
       }
     } catch {
       setFeedback({ type: "err", message: "API unreachable. Make sure the backend is running." });
@@ -54,8 +58,14 @@ export function SubmitLinkModal({ open, onClose }: SubmitLinkModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-surface-900 p-6 shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg rounded-2xl border border-slate-700 bg-surface-900 p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-white">Submit a Link</h2>

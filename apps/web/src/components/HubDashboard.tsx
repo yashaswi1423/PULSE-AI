@@ -40,10 +40,9 @@ import {
   LANGUAGE_LABELS,
   SOURCE_TYPES,
 } from "@/lib/format";
+import { useSavedItems } from "@/lib/saved";
 
 type ViewMode = "all" | "today" | "week" | "trending" | "models" | "launches" | "watchlist" | "saved";
-
-const SAVED_STORAGE_KEY = "pulseai_hub_saved_items_v1";
 
 export function HubDashboard() {
   const [section, setSection] = useState<"ai" | "startups">("ai");
@@ -74,7 +73,7 @@ export function HubDashboard() {
   const [apiError, setApiError] = useState<string | null>(null);
 
   // Saved bookmarks & Custom Keyword Watchlist
-  const [savedItems, setSavedItems] = useState<StoryItem[]>([]);
+  const { savedItems, savedIds, toggleSave } = useSavedItems();
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [newWatchKeyword, setNewWatchKeyword] = useState("");
   const [showWatchlistBar, setShowWatchlistBar] = useState(false);
@@ -138,12 +137,6 @@ export function HubDashboard() {
 
   useEffect(() => {
     setViewerTz(getViewerTimezone());
-    try {
-      const raw = localStorage.getItem(SAVED_STORAGE_KEY);
-      if (raw) setSavedItems(JSON.parse(raw));
-    } catch {
-      // ignore storage errors
-    }
   }, []);
 
   useEffect(() => {
@@ -151,26 +144,11 @@ export function HubDashboard() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const savedIds = useMemo(() => new Set(savedItems.map((i) => i.id)), [savedItems]);
-
   const activeFilterCount = useMemo(() => {
     return [category, country, language, sourceType, minScore, dateFrom, dateTo, aiStartupsOnly ? "1" : ""]
       .filter(Boolean)
       .length;
   }, [category, country, language, sourceType, minScore, dateFrom, dateTo, aiStartupsOnly]);
-
-  const toggleSave = useCallback((item: StoryItem) => {
-    setSavedItems((prev) => {
-      const exists = prev.some((p) => p.id === item.id);
-      const next = exists ? prev.filter((p) => p.id !== item.id) : [item, ...prev];
-      try {
-        localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore quota errors
-      }
-      return next;
-    });
-  }, []);
 
   const fetchFeed = useCallback(async () => {
     if (view === "saved") {
@@ -384,7 +362,7 @@ export function HubDashboard() {
     : 0;
 
   return (
-    <div className="min-h-screen text-slate-100">
+    <div className="flex-1 text-slate-100">
       {/* Breaking News Strip */}
       <div className="border-b border-rose-500/25 bg-gradient-to-r from-rose-950/75 via-surface-900/95 to-amber-950/50 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center gap-3 overflow-x-auto px-4 py-2 text-xs">
@@ -1162,7 +1140,14 @@ export function HubDashboard() {
         )}
       </main>
 
-      <SubmitLinkModal open={submitOpen} onClose={() => setSubmitOpen(false)} />
+      <SubmitLinkModal
+        open={submitOpen}
+        onClose={() => setSubmitOpen(false)}
+        onSubmitted={() => {
+          fetchFeed();
+          fetchMeta();
+        }}
+      />
       <StoryDetailModal item={selectedDetail} onClose={() => setSelectedDetail(null)} />
     </div>
   );

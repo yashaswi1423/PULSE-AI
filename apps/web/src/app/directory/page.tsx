@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Code2,
@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   Layers,
   Palette,
+  RefreshCw,
   Search,
   Sparkles,
   Table2,
@@ -65,6 +66,7 @@ export default function AiDirectoryPage() {
   const [pricingModel, setPricingModel] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"grid" | "compare">("grid");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -74,28 +76,27 @@ export default function AiDirectoryPage() {
     );
   }
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams();
-        if (category) params.set("category", category);
-        if (pricingModel) params.set("pricingModel", pricingModel);
-        if (search.trim()) params.set("search", search.trim());
-        const res = await fetch(`${API_BASE_URL}/api/directory?${params.toString()}`);
-        if (res.ok && active) {
-          setData(await res.json());
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (category) params.set("category", category);
+      if (pricingModel) params.set("pricingModel", pricingModel);
+      if (search.trim()) params.set("search", search.trim());
+      const res = await fetch(`${API_BASE_URL}/api/directory?${params.toString()}`);
+      if (!res.ok) throw new Error(`API returned HTTP ${res.status}`);
+      setData(await res.json());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load AI directory");
+    } finally {
+      setLoading(false);
     }
-    load();
-    return () => {
-      active = false;
-    };
   }, [category, pricingModel, search]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const items = useMemo(() => data?.items ?? [], [data]);
   const comparedItems = useMemo(
@@ -104,7 +105,7 @@ export default function AiDirectoryPage() {
   );
 
   return (
-    <div className="min-h-screen text-slate-100">
+    <div className="flex-1 text-slate-100">
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-4 py-6">
@@ -219,6 +220,18 @@ export default function AiDirectoryPage() {
         </div>
 
         {/* Cards Grid */}
+        {error && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/35 bg-rose-950/35 px-4 py-3 text-xs text-rose-200">
+            <span>Unable to load AI Tools directory: {error}</span>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-3 py-1 font-semibold text-rose-100 hover:bg-rose-500/35"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Retry
+            </button>
+          </div>
+        )}
         {loading ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 9 }).map((_, idx) => (

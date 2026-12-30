@@ -45,3 +45,9 @@ This plan organizes implementation into seven incremental milestones (**M1–M7*
 - [x] **7.2** Write automated Vitest suite for normalization, URL canonicalization, deduplication & primary-source selection, `zod` validation, and UTC/IST/30-day-backfill date logic.
 - [x] **7.3** Write comprehensive `README.md` covering local setup, Docker Compose, adding sources via YAML, running tests, and deploying to Vercel + Render/Railway.
 - [x] **7.4** Run `pnpm install`, typecheck, build all workspaces, and execute `pnpm test` to verify end-to-end health.
+
+## Milestone 8 (M8): Cloud Production Deployment, Ecosystem Hubs, Jobs Copilot & Polish
+- [x] **8.1** Deploy full-stack **Vercel Services** (`apps/web` + `apps/api`) with private **Vercel Blob Cloud DB** (`packages/shared/src/memory-db-engine.ts`, `blob-db.ts`), embedded configs, hourly **Vercel Schedules** (`/api/cron/poll`), and **Gemini 3.5 Flash Lite** with 429 quota circuit breaker.
+- [x] **8.2** Launch **AI Tools & Pricing Directory** (`/directory`, 41 curated tools with side-by-side Compare Table), **Bengaluru Hub** (`/bengaluru`, 14 events/grants + live Bengaluru stories), **Watchlist** CRUD, and public **RSS 2.0 / JSON Feed 1.1** outputs.
+- [x] **8.3** Build **Bengaluru Startup Jobs & AI Apply Copilot** (`/jobs`, `GET /api/jobs`, `POST /api/jobs/tailor`, 28 official Greenhouse/Lever/Ashby startup ATS boards, >₹10k stipend & ≥5 LPA filtering, resume-match ranking, private browser-only Resume Vault, and Zod validation).
+- [x] **8.4** Add production polish: SVG/ICO favicon, `robots.ts`, `sitemap.ts`, OpenGraph/RSS metadata, branded `not-found.tsx` & `error.tsx`, global `<Footer />`, shared persistent `localStorage` bookmarks, error-and-retry states, and expanded unit tests (`memory-db-engine.test.ts`, `jobs-engine.test.ts`, ATS config validation).
