@@ -14,7 +14,7 @@ export function Footer() {
               PulseAI Hub <span className="font-normal text-slate-500">• India-First AI &amp; Startups Intelligence</span>
             </p>
             <p className="text-[11px] text-slate-500">
-              Hourly automated ingestion • 80 curated sources • 28 live Bengaluru startup ATS boards
+              Hourly automated ingestion • 80 curated sources • 45 live official company ATS boards
             </p>
           </div>
         </div>
@@ -30,7 +30,7 @@ export function Footer() {
             Bengaluru Hub
           </Link>
           <Link href="/jobs" className="hover:text-emerald-300">
-            BLR Jobs
+            VTU Jobs
           </Link>
           <Link href="/sources" className="hover:text-cyan-300">
             Sources

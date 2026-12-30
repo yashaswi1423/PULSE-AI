@@ -2,7 +2,7 @@
 
 **Live Production App:** [https://pulseai-hub.vercel.app](https://pulseai-hub.vercel.app)
 
-**PulseAI Hub** is an automated, real-time **AI & Startups Intelligence Platform** built **India-first, global-second**. It continuously aggregates updates across **80 curated sources** (official AI lab changelogs, developer APIs, Indian & global tech media, and regional Indian language feeds), indexes **41 AI models/tools with pricing**, tracks **Bengaluru's startup & grant ecosystem**, and powers a live **Bengaluru Startup Jobs & AI Apply Copilot** across **28 official startup ATS boards**.
+**PulseAI Hub** is an automated, real-time **AI & Startups Intelligence Platform** built **India-first, global-second**. It continuously aggregates updates across **80 curated sources** (official AI lab changelogs, developer APIs, Indian & global tech media, and regional Indian language feeds), indexes **41 AI models/tools with pricing**, tracks **Bengaluru's startup & grant ecosystem**, and powers a shareable **VTU & Bengaluru Live Jobs Portal (Tech & Non-Tech)** across **45 official company ATS boards**.
 
 ---
 
@@ -13,7 +13,7 @@
 | **Live Intelligence Feed** | `/` | AI & Startups tabs, **For India / Global** ranking toggle, Breaking strip, Models Timeline, Launches & Funding, Weekly Trends, Custom Keyword Watchlist, Saved bookmarks, Live SSE updates, Copy Markdown Brief, and `Ctrl+K` Command Palette |
 | **AI Tools & Pricing Directory** | `/directory` | 41 frontier models, Indian sovereign AI labs, coding IDEs, vibe-coding platforms, AI design tools, and Agent/MCP/RAG frameworks with transparent pricing & side-by-side **Compare Table** |
 | **Bengaluru Hub** | `/bengaluru` | Bengaluru AI meetups, tech talks, hackathons, Karnataka ELEVATE grants, startup hubs (Koramangala, HSR, Indiranagar, Whitefield), plus live Bengaluru startup & funding news |
-| **Bengaluru Startup Jobs & Copilot** | `/jobs` | Live openings pulled directly from **28 Greenhouse, Lever & Ashby startup ATS boards**, filtered for **Internships (> ₹10k/mo)** and **Full-Time (≥ 5 LPA)**, resume-match scoring, private browser-only Resume Vault, application tracker, and **Gemini AI Tailor & Apply Copilot** |
+| **VTU & Bengaluru Jobs Portal** | `/jobs` | Shareable real-time Tech & Non-Tech portal pulling directly from **45 official Greenhouse, Lever & Ashby company ATS boards** (zero fake listings), VTU branch presets, multi-resume browser-private PDF Vault with stateless skill extraction, Full JD viewer, WhatsApp/link sharing, and **Gemini AI Tailor Copilot** |
 | **Sources Health** | `/sources` | Real-time health diagnostics for all 80 declarative YAML sources (`healthy`, `degraded`, `failing`, `skipped_tos_or_robots`), live schedule view, and on-demand sync |
 | **Entities & Discovery** | `/entities` | Automatic entity extraction with Approve / Merge / Dismiss review workflow |
 | **Public Feeds & API** | `/api/feed.rss`, `/api/feed.json` | Standards-compliant **RSS 2.0** and **JSON Feed 1.1** outputs for Notion, n8n, Zapier, and RSS readers |
@@ -67,8 +67,10 @@ PulseAI Hub runs end-to-end on **Vercel** using a single unified deployment (`ve
 | `/api/stats` | `GET` | Live counts, 7-day entity trends, rising topics, LLM provider & daily budget |
 | `/api/directory` | `GET` | Filterable AI tools & models directory with pricing |
 | `/api/bengaluru` | `GET` | Bengaluru events/grants + live Bengaluru startup & funding stories |
-| `/api/jobs` | `GET` | Live Bengaluru startup openings across 28 ATS boards with match scoring & stipend/CTC filtering |
-| `/api/jobs/tailor` | `POST` | Zod-validated AI cover letter, recruiter cold email & resume tips generator |
+| `/api/jobs` | `GET` | Live Tech & Non-Tech openings across 45 official ATS boards with location, listed-pay & track filters |
+| `/api/jobs/:id` | `GET` | Full live official ATS job description for any opening |
+| `/api/jobs/parse-resume` | `POST` | Stateless in-RAM PDF/text skill & Tech/Non-Tech track extractor (zero server storage) |
+| `/api/jobs/tailor` | `POST` | Zod-validated AI cover letter, recruiter cold email & resume tips generator (Tech & Non-Tech) |
 | `/api/sources/health` | `GET` | Health & diagnostics for all configured YAML sources |
 | `/api/entities` | `GET` / `PATCH` | Entity directory & discovered-entity review (`approve`, `dismiss`, `merge`) |
 | `/api/watchlist` | `GET` / `POST` / `DELETE` | Custom keyword watchlist rules |

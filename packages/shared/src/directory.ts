@@ -73,7 +73,7 @@ export const StartupAtsBoardSchema = z.object({
   name: z.string().min(1),
   ats: z.enum(["greenhouse", "lever", "ashby"]),
   slug: z.string().min(1),
-  domain: z.enum(["ai", "healthcare-ai", "devtools", "fintech", "saas", "consumer"]),
+  domain: z.enum(["ai", "healthcare-ai", "devtools", "fintech", "saas", "consumer", "enterprise"]),
   stage: z.string().min(2),
   area: z.string().min(2),
   summary: z.string().min(10),

@@ -61,8 +61,8 @@ export function CommandPalette({
     },
     {
       id: "jobs",
-      label: "Open Bengaluru Startup Jobs & Apply Copilot",
-      hint: "Live startup internships (>₹10k) & 5+ LPA roles + AI cover letters",
+      label: "Open VTU & Bengaluru Live Jobs Portal",
+      hint: "Real-time Tech & Non-Tech roles from 45 official ATS boards + Resume PDF matcher",
       icon: Briefcase,
       run: () => router.push("/jobs"),
     },

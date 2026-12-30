@@ -227,33 +227,60 @@ export interface BengaluruResponse {
   utcNow: string;
 }
 
+export type RoleCategory = "tech" | "non-tech";
+export type RoleTrack =
+  | "ai-ml"
+  | "fullstack"
+  | "frontend"
+  | "qa-testing"
+  | "mobile"
+  | "data-analytics"
+  | "core-hardware"
+  | "marketing-social"
+  | "sales-bd"
+  | "design-creative"
+  | "operations-pm"
+  | "hr-finance-legal"
+  | "other";
+
 export interface LiveStartupJob {
   id: string;
   companyId: string;
   companyName: string;
   companySummary: string;
-  companyDomain: "ai" | "healthcare-ai" | "devtools" | "fintech" | "saas" | "consumer";
+  companyDomain: "ai" | "healthcare-ai" | "devtools" | "fintech" | "saas" | "consumer" | "enterprise";
   companyStage: string;
   companyArea: string;
   companyWebsite: string;
   companyCareersUrl: string;
   ats: "greenhouse" | "lever" | "ashby";
+  atsSourceLabel: string;
   title: string;
   location: string;
+  isBengaluru: boolean;
+  isRemote: boolean;
   department: string | null;
   employmentType: "internship" | "fresher-fulltime" | "experienced";
-  roleTrack: "ai-ml" | "frontend" | "fullstack" | "qa-testing" | "mobile" | "other";
+  roleCategory: RoleCategory;
+  roleTrack: RoleTrack;
   applyUrl: string;
   packageLabel: string;
+  listedCompensation: string | null;
+  typicalCompanyRange: string;
   compensationSource: "listed" | "estimated_band";
   minStipendK: number;
   minCtcLpa: number;
   snippet: string;
   postedAt: string | null;
+  freshnessDays: number | null;
   tags: string[];
   matchScore: number;
   matchedSkills: string[];
   whyYouFit: string;
+}
+
+export interface LiveStartupJobDetail extends LiveStartupJob {
+  fullDescription: string;
 }
 
 export interface StartupAtsBoard {
@@ -261,7 +288,7 @@ export interface StartupAtsBoard {
   name: string;
   ats: "greenhouse" | "lever" | "ashby";
   slug: string;
-  domain: "ai" | "healthcare-ai" | "devtools" | "fintech" | "saas" | "consumer";
+  domain: "ai" | "healthcare-ai" | "devtools" | "fintech" | "saas" | "consumer" | "enterprise";
   stage: string;
   area: string;
   summary: string;
@@ -289,6 +316,10 @@ export interface JobsResponse {
   counts: {
     totalLiveJobs: number;
     filteredJobs: number;
+    techRoles: number;
+    nonTechRoles: number;
+    bengaluruRoles: number;
+    listedPayRoles: number;
     internships: number;
     fresherRoles: number;
     highMatch: number;
@@ -301,6 +332,16 @@ export interface JobsResponse {
   };
   fetchedAt: string;
   utcNow: string;
+}
+
+export interface ParsedResumeResponse {
+  detectedCategory: "tech" | "non-tech" | "hybrid";
+  suggestedTracks: RoleTrack[];
+  extractedSkills: string[];
+  experienceSummary: string;
+  projectsSummary: string;
+  wordCount: number;
+  statelessPrivacyNote: string;
 }
 
 export interface TailorApplicationResponse {

@@ -98,7 +98,7 @@ export function Navbar({
     { href: "/", label: "Live Feed", icon: Radio },
     { href: "/directory", label: "AI Tools & Pricing", icon: Compass },
     { href: "/bengaluru", label: "Bengaluru Hub", icon: MapPin },
-    { href: "/jobs", label: "BLR Jobs", icon: Briefcase },
+    { href: "/jobs", label: "VTU Jobs", icon: Briefcase },
     { href: "/sources", label: "Sources", icon: Activity },
     { href: "/entities", label: "Entities", icon: Database },
   ];

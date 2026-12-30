@@ -29,9 +29,9 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "PulseAI Hub",
-    title: "PulseAI Hub — India-First AI & Startups Intelligence",
+    title: "PulseAI Hub — India-First AI, Startups & VTU Live Jobs Portal",
     description:
-      "80 automated AI & startup feeds, 41 AI tools with pricing, Bengaluru startup events & grants, and 28 live Bengaluru startup ATS job boards.",
+      "80 automated AI & startup feeds, 41 AI tools with pricing, Bengaluru startup events & grants, and 45 live official company ATS job boards (Tech & Non-Tech).",
   },
   twitter: {
     card: "summary_large_image",

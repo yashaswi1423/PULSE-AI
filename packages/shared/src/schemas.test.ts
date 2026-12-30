@@ -68,8 +68,10 @@ describe("Zod JSON enrichment validation and declarative configs", () => {
     assert.ok(directory.some((d) => d.category === "coding-ide"));
     assert.ok(directory.some((d) => d.category === "ai-design"));
     assert.ok(blrEvents.length >= 10);
-    assert.ok(blrJobs.startups.length >= 25);
+    assert.ok(blrJobs.startups.length >= 40);
     assert.ok(blrJobs.startups.every((s) => s.minStipendK >= 10 && s.minCtcLpa >= 5));
-    assert.ok(blrJobs.discoveryPortals.length >= 5);
+    assert.ok(blrJobs.discoveryPortals.length >= 8);
+    assert.ok(blrJobs.discoveryPortals.some((p) => p.id === "vtu-cpc"));
+    assert.ok(blrJobs.discoveryPortals.some((p) => p.id === "aicte-internship"));
   });
 });

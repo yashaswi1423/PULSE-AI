@@ -41,9 +41,14 @@ import { logger } from "./logger.js";
 import {
   generateTailoredApplication,
   getLiveBengaluruStartupJobs,
+  getLiveJobDetailById,
+  parseResumeInput,
+  ParseResumeSchema,
   scoreJobForProfile,
   TailorRequestSchema,
   type CandidateMatchInput,
+  type RoleCategory,
+  type RoleTrack,
 } from "./jobs-engine.js";
 
 const IS_VERCEL = Boolean(process.env.VERCEL);
@@ -140,7 +145,14 @@ export function createApp(db: Db): express.Express {
       methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     })
   );
-  app.use(express.json({ limit: "256kb" }));
+  const defaultJsonParser = express.json({ limit: "256kb" });
+  app.use((req, res, next) => {
+    if (req.path === "/api/jobs/parse-resume") {
+      next();
+      return;
+    }
+    defaultJsonParser(req, res, next);
+  });
   app.use(pinoHttp({ logger }));
   app.use((_req, _res, next) => {
     reloadCloudDbIfStale()
@@ -550,38 +562,58 @@ export function createApp(db: Db): express.Express {
   });
 
   // ---------------------------------------------------------------------------
-  // GET /api/jobs & POST /api/jobs/tailor (Live Bengaluru Startup Openings & Apply Copilot)
+  // GET /api/jobs, GET /api/jobs/:id, POST /api/jobs/parse-resume, POST /api/jobs/tailor
+  // (VTU & Bengaluru Genuine Real-Time Jobs Portal — Tech + Non-Tech)
   // ---------------------------------------------------------------------------
   app.get("/api/jobs", async (req, res, next) => {
     try {
       const refresh = req.query.refresh === "1" || req.query.refresh === "true";
       const employmentType =
         typeof req.query.employmentType === "string" ? req.query.employmentType.trim() : "";
+      const categoryParam =
+        typeof req.query.category === "string" ? req.query.category.trim() : "";
       const roleTrack = typeof req.query.roleTrack === "string" ? req.query.roleTrack.trim() : "";
       const domain = typeof req.query.domain === "string" ? req.query.domain.trim() : "";
+      const company = typeof req.query.company === "string" ? req.query.company.trim() : "";
+      const locationScope =
+        typeof req.query.locationScope === "string" ? req.query.locationScope.trim() : "all";
+      const listedPayOnly = req.query.listedPayOnly === "true" || req.query.listedPayOnly === "1";
+      const sort = typeof req.query.sort === "string" ? req.query.sort.trim() : "match";
       const search = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
       const fresherOnly = req.query.fresherOnly === "true" || req.query.fresherOnly === "1";
       const minStipendK = Math.max(0, Number(req.query.minStipendK ?? 10) || 10);
       const minCtcLpa = Math.max(0, Number(req.query.minCtcLpa ?? 5) || 5);
       const customSkillsRaw =
         typeof req.query.skills === "string" ? req.query.skills.trim() : "";
+      const preferredCategoryRaw =
+        typeof req.query.preferredCategory === "string" ? req.query.preferredCategory.trim() : "";
+      const preferredTracksRaw =
+        typeof req.query.preferredTracks === "string" ? req.query.preferredTracks.trim() : "";
 
       const data = await getLiveBengaluruStartupJobs(refresh);
 
+      const preferredCategory: "all" | "tech" | "non-tech" =
+        preferredCategoryRaw === "tech" || preferredCategoryRaw === "non-tech"
+          ? preferredCategoryRaw
+          : categoryParam === "tech" || categoryParam === "non-tech"
+            ? (categoryParam as RoleCategory)
+            : "all";
+
       let jobs = data.jobs;
-      if (customSkillsRaw) {
+      if (customSkillsRaw || preferredCategory !== "all" || preferredTracksRaw) {
         const customProfile: CandidateMatchInput = {
           skills: customSkillsRaw
             .split(",")
             .map((s) => s.trim())
             .filter(Boolean)
-            .slice(0, 30),
-          interests: ["Healthcare AI", "AI Agents", "Startups"],
+            .slice(0, 35),
+          preferredCategory,
+          preferredTracks: preferredTracksRaw
+            ? (preferredTracksRaw.split(",").map((t) => t.trim()).filter(Boolean) as RoleTrack[])
+            : undefined,
           preferInternshipsAndFresher: true,
         };
-        jobs = jobs
-          .map((job) => ({ ...job, ...scoreJobForProfile(job, customProfile) }))
-          .sort((a, b) => b.matchScore - a.matchScore);
+        jobs = jobs.map((job) => ({ ...job, ...scoreJobForProfile(job, customProfile) }));
       }
 
       const filtered = jobs.filter((job) => {
@@ -589,14 +621,38 @@ export function createApp(db: Db): express.Express {
         if (job.employmentType !== "internship" && job.minCtcLpa < minCtcLpa) return false;
         if (fresherOnly && job.employmentType === "experienced") return false;
         if (employmentType && job.employmentType !== employmentType) return false;
+        if ((categoryParam === "tech" || categoryParam === "non-tech") && job.roleCategory !== categoryParam) {
+          return false;
+        }
         if (roleTrack && job.roleTrack !== roleTrack) return false;
         if (domain && job.companyDomain !== domain) return false;
+        if (company && job.companyId !== company) return false;
+        if (locationScope === "bengaluru" && !job.isBengaluru) return false;
+        if (locationScope === "remote" && !job.isRemote) return false;
+        if (listedPayOnly && job.compensationSource !== "listed") return false;
         if (search) {
           const hay = `${job.title} ${job.companyName} ${job.companySummary} ${job.location} ${job.department ?? ""} ${job.matchedSkills.join(" ")} ${job.tags.join(" ")}`.toLowerCase();
           if (!hay.includes(search)) return false;
         }
         return true;
       });
+
+      if (sort === "newest") {
+        filtered.sort((a, b) => {
+          const ta = a.postedAt ? new Date(a.postedAt).getTime() : 0;
+          const tb = b.postedAt ? new Date(b.postedAt).getTime() : 0;
+          return tb - ta;
+        });
+      } else if (sort === "company") {
+        filtered.sort((a, b) => a.companyName.localeCompare(b.companyName) || b.matchScore - a.matchScore);
+      } else {
+        filtered.sort((a, b) => {
+          if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+          const ta = a.postedAt ? new Date(a.postedAt).getTime() : 0;
+          const tb = b.postedAt ? new Date(b.postedAt).getTime() : 0;
+          return tb - ta;
+        });
+      }
 
       res.json({
         jobs: filtered,
@@ -605,9 +661,13 @@ export function createApp(db: Db): express.Express {
         counts: {
           totalLiveJobs: data.jobs.length,
           filteredJobs: filtered.length,
+          techRoles: data.jobs.filter((j) => j.roleCategory === "tech").length,
+          nonTechRoles: data.jobs.filter((j) => j.roleCategory === "non-tech").length,
+          bengaluruRoles: data.jobs.filter((j) => j.isBengaluru).length,
+          listedPayRoles: data.jobs.filter((j) => j.compensationSource === "listed").length,
           internships: data.jobs.filter((j) => j.employmentType === "internship").length,
           fresherRoles: data.jobs.filter((j) => j.employmentType === "fresher-fulltime").length,
-          highMatch: data.jobs.filter((j) => j.matchScore >= 65).length,
+          highMatch: filtered.filter((j) => j.matchScore >= 65).length,
           boardsChecked: data.boardsChecked,
           boardsWithOpenings: data.boardsWithOpenings,
         },
@@ -619,6 +679,34 @@ export function createApp(db: Db): express.Express {
       next(err);
     }
   });
+
+  app.get("/api/jobs/:id", async (req, res, next) => {
+    try {
+      const detail = await getLiveJobDetailById(req.params.id);
+      if (!detail) {
+        res.status(404).json({ error: "Job listing not found or expired from official ATS" });
+        return;
+      }
+      res.json({ job: detail, utcNow: nowUtc().toISOString() });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post(
+    "/api/jobs/parse-resume",
+    submissionLimiter,
+    express.json({ limit: "5mb" }),
+    async (req, res, next) => {
+      try {
+        const parsed = ParseResumeSchema.parse(req.body);
+        const profile = await parseResumeInput(parsed);
+        res.json({ ...profile, statelessPrivacyNote: "Parsed in RAM only; nothing stored on server." });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   app.post("/api/jobs/tailor", submissionLimiter, async (req, res, next) => {
     try {
